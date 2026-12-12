@@ -1,0 +1,190 @@
+"""One MLP. Excel supplies the weights. NumPy replays the run as a numerical check."""
+
+import json
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from openpyxl import load_workbook
+
+ASSETS = Path(__file__).with_name("assets")
+
+
+def dump(path, value):
+    path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+@dataclass
+class Network:
+    w: np.ndarray  # hidden units by (bias + features)
+    v: np.ndarray  # bias + hidden units
+
+    def forward(self, x):
+        hidden = np.tanh(x @ self.w[:, 1:].T + self.w[:, 0])
+        logits = hidden @ self.v[1:] + self.v[0]
+        probs = 1 / (1 + np.exp(-np.clip(logits, -500, 500)))
+        return hidden, logits, probs
+
+    def step(self, x, y, rate):
+        """Independent reference for the formulas in the Next worksheet."""
+        h, logits, prob = self.forward(x)
+        error = prob - y
+        delta = error[:, None] * self.v[1:] * (1 - h * h)
+        self.v -= (rate / len(x)) * np.r_[error.sum(), error @ h]
+        self.w -= (rate / len(x)) * np.column_stack((delta.sum(axis=0), delta.T @ x))
+        return float((np.logaddexp(0, logits) - y * logits).mean())
+
+    def export(self, features, threshold):
+        return dict(
+            version=1,
+            features=list(features),
+            threshold=threshold,
+            hidden=self.w.tolist(),
+            output=self.v.tolist(),
+        )
+
+    @classmethod
+    def load(cls, path, features, *, alternate=None):
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if alternate is not None and data["features"] == list(alternate):
+            features = alternate
+        if data["version"] != 1 or data["features"] != list(features):
+            raise ValueError("Model and feature schema differ")
+        w, v = np.array(data["hidden"], float), np.array(data["output"], float)
+        t = float(data["threshold"])
+        if (
+            w.ndim != 2
+            or w.shape[1] != len(features) + 1
+            or v.shape != (len(w) + 1,)
+            or not np.isfinite(w).all()
+            or not np.isfinite(v).all()
+            or not 0 <= t <= 1
+        ):
+            raise ValueError("Invalid model parameters")
+        return cls(w, v), t
+
+
+def make_batches(x, y, n, rng):
+    """Give the rare class half the slots. Sample both classes before shuffling."""
+    classes = [np.flatnonzero(y == k) for k in (0, 1)]
+    if not all(len(idx) for idx in classes):
+        raise ValueError("Need supported controls and faults in training")
+    count = ((max(map(len, classes)) + n // 2 - 1) // (n // 2)) * (n // 2)
+    sampled = [np.resize(rng.permutation(idx), count) for idx in classes]
+    indices = rng.permutation(np.concatenate(sampled)).reshape(-1, n)
+    return [(x[idx], y[idx]) for idx in indices]
+
+
+def initial(width, h, rng):
+    w = rng.normal(size=(h, width + 1)) / np.sqrt(width)
+    v = rng.normal(size=h + 1) / np.sqrt(h)
+    w[:, 0] = v[0] = 0
+    return Network(w, v)
+
+
+def _read_excel(path, p, h, n, epochs):
+    book = load_workbook(path, data_only=True, read_only=True)
+    try:
+
+        def matrix(name, row, col, height, width):
+            vals = list(
+                book[name].iter_rows(
+                    min_row=row,
+                    min_col=col,
+                    max_row=row + height - 1,
+                    max_col=col + width - 1,
+                    values_only=True,
+                )
+            )
+            data = np.asarray(vals, dtype=float)
+            if data.shape != (height, width) or not np.isfinite(data).all():
+                raise ValueError(f"Invalid Excel values in {name}")
+            return data
+
+        net = Network(matrix("Weights", 5, 2, h, p + 1), matrix("Weights", h + 8, 2, 1, h + 1)[0])
+        live = matrix("Gradients", 5, 3, n, 1)[:, 0]
+        history = matrix("Training", 11, 2, epochs, 4)
+        return net, live, history
+    finally:
+        book.close()
+
+
+def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15):
+    """Run only our template in isolated Windows Excel. No corpus strings enter COM."""
+    from .features import EXTENDED_NAMES
+    extended = tuple(features) == EXTENDED_NAMES
+    schema = json.loads((ASSETS / ("extended.json" if extended else "schema.json")).read_text())
+    if list(features) != schema["features"]:
+        raise ValueError("Rebuild the Excel template for this feature schema")
+    if not (1 <= epochs <= 1000 and 0 < rate <= 1):
+        raise ValueError("Expected 1–1000 epochs and a learning rate in (0, 1]")
+    n, h, p = schema["batch"], schema["hidden"], len(features)
+    if x.shape != (len(y), p) or not np.isfinite(x).all() or not np.isin(y, [0, 1]).all():
+        raise ValueError("Invalid training data")
+    rng = np.random.default_rng(seed)
+    batches = make_batches(x, y, n, rng)
+    reference = initial(p, h, rng)
+    order = [rng.permutation(len(batches)).tolist() for _ in range(epochs)]
+    # Save only numeric data for the batch controller. Do not open user files in Excel.
+    with tempfile.TemporaryDirectory(prefix="cellf-") as tmp:
+        work = Path(tmp)
+        dump(
+            work / "job.json",
+            dict(
+                batch=n,
+                hidden=h,
+                width=p,
+                rate=rate,
+                epochs=epochs,
+                order=order,
+                chunks=len(batches),
+                template="extended.xlsx" if extended else "template.xlsx",
+            ),
+        )
+        with (work / "numeric.bin").open("wb") as stream:
+            reference.w.astype("<f8", copy=False).tofile(stream)
+            reference.v.astype("<f8", copy=False).tofile(stream)
+            for bx, by in batches:
+                np.column_stack((by, np.ones(n), bx)).astype("<f8", copy=False).tofile(stream)
+        subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-NonInteractive",
+                "-File",
+                str(ASSETS / "train.ps1"),
+                "-RunDir",
+                str(work),
+            ],
+            check=True,
+        )
+        trained, live, history = _read_excel(work / "Cellf.xlsx", p, h, n, epochs)
+        losses = [np.mean([reference.step(*batches[i], rate) for i in epoch]) for epoch in order]
+        final_probs = reference.forward(batches[order[-1][-1]][0])[2]
+        errors = {}
+        for name, a, b in (
+            ("hidden", trained.w, reference.w),
+            ("output", trained.v, reference.v),
+            ("loss", history[:, 1], losses),
+            ("scores", live, final_probs),
+        ):
+            errors[name] = float(np.max(np.abs(a - b)))
+            if not np.isfinite(errors[name]) or errors[name] > 1e-6:
+                raise ArithmeticError(f"Excel/NumPy divergence in {name}: {errors[name]}")
+        shutil.copyfile(work / "Cellf.xlsx", destination)
+    return trained, dict(
+        engine="Excel",
+        parameters=h * (p + 1) + h + 1,
+        examples=len(y),
+        positives=int(sum(y)),
+        batch_size=n,
+        epochs=epochs,
+        rate=rate,
+        updates=int(history[-1, 2]),
+        seconds=float(history[-1, 3]),
+        loss=history[:, 1].tolist(),
+        max_abs_difference=errors,
+    )

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellf</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<h1>Cellf</h1>
+<p>Check formulas and hardcoded values. Your workbook stays on this computer.</p>
+
+<div id="drop">
+  <p>Drop an .xlsx file here or choose a file up to 20 MiB.</p>
+  <input id="file" type="file" accept=".xlsx" aria-label="Choose a workbook">
+  <button id="sample" type="button">Use the Campus.xlsx sample</button>
+</div>
+
+<p id="status" role="status"></p>
+
+<section id="results" hidden>
+  <h2 id="title"></h2>
+  <p id="summary"></p>
+  <p><a id="download" href="#">Download highlighted copy</a></p>
+  <p class="note">The score ranks unusual cells. It does not estimate the probability of an error. Review the highlighted cells before making changes. Cellf can miss mistakes.</p>
+  <table>
+    <thead><tr><th>Cell</th><th>Anomaly score</th><th>Evidence</th><th>Current</th><th>Neighbours suggest</th><th>Dependents</th></tr></thead>
+    <tbody id="findings"></tbody>
+  </table>
+  <h3>Not scored</h3>
+  <p id="unsupported-none">All detected candidates were scored.</p>
+  <ul id="unsupported"></ul>
+</section>
+</body>
+</html>

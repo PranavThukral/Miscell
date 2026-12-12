@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cellf"
+version = "0.2.0"
+requires-python = ">=3.11"
+description = "Excel-trained anomaly scoring for spreadsheet formulas"
+dependencies = ["numpy>=1.26,<3", "openpyxl>=3.1.5,<4", "defusedxml>=0.7.1,<1", "lxml>=5,<7"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+browser = ["playwright>=1.50,<2"]
+
+[project.scripts]
+cellf = "cellf.cli:main"
+
+[tool.setuptools]
+packages = ["cellf"]
+
+[tool.setuptools.package-data]
+cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/*.json", "assets/*.mjs", "web_assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = ["outputs"]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

@@ -1,0 +1,8 @@
+body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 16px; color: #222; background: #fff; }
+#drop { border: 2px dashed #999; padding: 1rem; }
+#drop.over { border-color: #2a6; background: #f3fbf5; }
+.note { color: #555; }
+.error { color: #b00; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; white-space: pre-line; }
+td.code { font-family: ui-monospace, monospace; word-break: break-all; }
