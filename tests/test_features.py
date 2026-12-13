@@ -7,6 +7,19 @@ from cellf.features import FEATURE_NAMES, FeatureRow, extract
 from cellf.formulas import parse, parse_ref, translate
 
 
+def test_translated_range_crosses_mixed_anchors():
+    ref, _ = parse_ref("$B$4:C5")
+    shifted = ref.shifted(-2, -2)
+    assert shifted.area == 4
+    assert shifted.to_a1() == "A3:$B$4"
+    assert shifted.shifted(2, 2) == ref
+    book = {("Data", "A3"): 7, ("Data", "B4"): 1, ("Data", "B5"): 6,
+            ("Data", "C5"): "=SUM(B$4:B5)"}
+    # Comparing the numeric input C3 to C5 would previously divide by zero.
+    book["Data","C3"]=8
+    assert extract(book,extended=True)["Data","C3"].supported
+
+
 def sales(n=10, sheet="S"):
     """Header row, then Qty, Price and Amount = Qty * Price down column C."""
     book = {(sheet, "A1"): "Qty", (sheet, "B1"): "Price", (sheet, "C1"): "Amount"}

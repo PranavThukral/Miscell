@@ -83,15 +83,17 @@ class Ref:
         return self.r1 <= row <= self.r2 and self.c1 <= col <= self.c2
 
     def shifted(self, drow: int, dcol: int) -> Ref:
-        """Move the relative corners, as Excel does when a formula is copied."""
-        return Ref(
-            self.sheet,
-            self.r1 if self.abs_r1 else self.r1 + drow,
-            self.c1 if self.abs_c1 else self.c1 + dcol,
-            self.r2 if self.abs_r2 else self.r2 + drow,
-            self.c2 if self.abs_c2 else self.c2 + dcol,
-            *self.flags,
-        )
+        """Move relative corners and normalize ranges that cross a fixed endpoint."""
+        ar, ac, br, bc = self.flags
+        r1 = self.r1 if ar else self.r1 + drow
+        c1 = self.c1 if ac else self.c1 + dcol
+        r2 = self.r2 if br else self.r2 + drow
+        c2 = self.c2 if bc else self.c2 + dcol
+        if r1 > r2:
+            r1, r2, ar, br = r2, r1, br, ar
+        if c1 > c2:
+            c1, c2, ac, bc = c2, c1, bc, ac
+        return Ref(self.sheet, r1, c1, r2, c2, ar, ac, br, bc)
 
     def in_bounds(self) -> bool:
         return 1 <= self.r1 and 1 <= self.c1 and self.r2 <= MAX_ROW and self.c2 <= MAX_COL
