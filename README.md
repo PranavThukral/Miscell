@@ -73,6 +73,18 @@ Use a new output folder for a new run. Add `--prepare-only` to cache features an
 
 The run keeps each checkpoint under `rounds/` and records decisions in `feedback.json`. Four consecutive rounds without a higher validation F0.5 stop this run early. The winner must meet both validation floors before the test step. `provenance.json` records each workbook's contribution. `comparison.json` independently checks the saved weights, training counts and labeled results. `challenge.json` compares both frozen models on one injected error per unseen layout. Extra flags on the unannotated originals need human review.
 
+## What the larger run measured
+
+The two fetchers collected 32,065 workbook files. Excluding 1,966 EUSES files and 1,351 overlapping FUSE identifiers left 28,748 imports. The decoder skipped 166 files and found 1,293 duplicate contents. The resulting 27,289 workbooks represented 18,041 layout hashes.
+
+The selected 14,000 training workbooks each had a distinct layout. They supplied 27,295 injected mistakes and 58,972 control rows. The initial training mix also included the annotated training subset, the original demo exercises and 768 new generated examples, including 150 silent mistakes. Repeating some of those examples produced 122,481 rows before batch balancing.
+
+Excel ran 24,504 updates across five rounds. The four feedback rounds failed to improve on the first round's validation F0.5, so the trainer retained that first checkpoint. On the same 14 annotated test books it found 302 of 1,028 errors, with 244 unmatched flags. Precision fell to 55.3%, recall rose to 29.4% and F1 rose to 38.4%. It detected 272 of 823 missing formulas, 30 of 205 formula errors and 34 of 95 serious errors. On the separate small demo it found 38 of 38 injected faults with zero other flags. The generated exercise result substantially overstates performance on the real labels.
+
+Run `python -m cellf.diagnostics outputs/scale/trained/model.json` to examine class imbalance and indistinguishable cells. Cell accuracy uses all scored candidates plus all unscored labels. On the annotated test split, flagging nothing would score 95.4% and the expanded model scores 95.7%. The working goal is at least 90% precision and 90% recall together.
+
+On validation, 65 labeled errors share all 63 inputs with at least one unlabeled cell. The diagnostic groups identical inputs and calculates an optimistic recall bound at 90% precision. It assumes perfect knowledge of label counts and even permits accepting fractions of tied groups. That bound is 87.6% on this validation split. It applies only to these inputs, labels and split.
+
 ## Synthetic training and evaluation
 
 The synthetic demo generates 15 workbook families and partitions them before injecting faults. Seed 17 assigns nine to training, three to validation and three to testing. Each trial starts with the original and changes one cell. Faults include operators, reference shifts, range bounds, dollar anchors, numeric literals, sheet references and formulas replaced by their current value.
