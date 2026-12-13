@@ -1,6 +1,6 @@
 # Cellf
 
-Cellf learns to rank suspicious spreadsheet cells. Desktop Excel performs the training math. Python extracts features, runs the training loop, checks the results, and scores other workbooks with the exported weights.
+Cellf learns to rank suspicious spreadsheet cells. Desktop Excel performs the training math. Python extracts features, runs the training loop, checks the results, and scores other workbooks with the exported weights. The [trained workbook](checkpoints/context-89/Cellf.xlsx) and [round log](checkpoints/context-89/results.json) work offline.
 
 ## Try it locally
 

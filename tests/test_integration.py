@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
@@ -13,6 +14,23 @@ from cellf.pipeline import audit, groups, predict, run
 from cellf.xlsx import highlight, read_book
 
 CAMPUS = engine.ASSETS / "Campus.xlsx"
+
+
+def test_presentation_workbook_matches_exported_checkpoint():
+    from cellf.pipeline import load_auditor
+
+    root = Path(__file__).resolve().parents[1]
+    folder = root / "checkpoints/context-89"
+    record = json.loads((folder / "results.json").read_text())
+    net, cut, _ = load_auditor(root / record["model"])
+    assert cut == record["threshold"]
+    saved, _, _ = engine._read_excel(root / record["workbook"], 89, 32, 32, 1)
+    np.testing.assert_array_equal(saved.w, net.w)
+    np.testing.assert_array_equal(saved.v, net.v)
+    assert sum(r["training"]["updates"] for r in record["rounds"]) == record["updates_all_rounds"]
+    with ZipFile(root / record["workbook"]) as wb:
+        assert b"absPath" not in wb.read("xl/workbook.xml")
+        assert b"lastModifiedBy" not in wb.read("docProps/core.xml")
 
 
 def test_audit_works_in_a_fresh_checkout(tmp_path, monkeypatch):
