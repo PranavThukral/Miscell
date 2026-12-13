@@ -52,12 +52,15 @@ def main():
     cv.add_argument("--cache", type=Path, default=Path("outputs/research"))
     cv.add_argument("--out", type=Path, default=Path("outputs/validation"))
     cv.add_argument("--baseline", type=Path, default=Path("outputs/demo/model.json"))
+    cv.add_argument("--table", action="store_true", help="use all 89 table-context inputs")
     args = p.parse_args()
     try:
         if args.command == "cross-validate":
             from .benchmark import cross_validate
 
-            m = cross_validate(args.cache, args.out, args.baseline)["pooled"]
+            m = cross_validate(
+                args.cache, args.out, args.baseline, extended="table" if args.table else True
+            )["pooled"]
             print(
                 f"Development only  {m['tp']}/{m['labels']} labels found, {m['fp']} unmatched flags"
             )

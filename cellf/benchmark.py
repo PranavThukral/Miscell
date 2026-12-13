@@ -3,8 +3,6 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
@@ -45,7 +43,7 @@ def prepare(books, groups, *, extended=True):
     return batch
 
 
-def training_data(batch, *, cap=64):
+def training_data(batch, *, cap=64, extended=True):
     """Limit domination by large spreadsheets and mix in controlled faults."""
     rng = np.random.default_rng(SEED)
     xs, ys = [], []
@@ -58,7 +56,9 @@ def training_data(batch, *, cap=64):
             ys.append(b.y[ix])
     demo = demo_books(SEED)
     split = pipeline.groups(demo, SEED)
-    x, y, kinds = pipeline.training_rows(pipeline.cases(demo, split["train"], SEED), extended=True)
+    x, y, kinds = pipeline.training_rows(
+        pipeline.cases(demo, split["train"], SEED), extended=extended
+    )
     return (
         np.vstack([*xs, x]),
         np.concatenate([*ys, y]),
@@ -196,7 +196,7 @@ def folds(batch):
         )
 
 
-def cross_validate(cache, out, baseline):
+def cross_validate(cache, out, baseline, *, extended=True):
     """Diagnostic only. Never fit or score on the main test workbooks here."""
     books = read_labeled(cache)
     split = pipeline.groups({n: t.book for n, t in books.items()}, SEED)
@@ -204,16 +204,18 @@ def cross_validate(cache, out, baseline):
     prior, prior_cut = engine.Network.load(baseline, FEATURE_NAMES)
     old = prepare(books, development, extended=False)
     out.mkdir(parents=True, exist_ok=False)
-    batch = prepare(books, development)
+    batch = prepare(books, development, extended=extended)
+    schema = names(extended)
     held, predictions, cuts, details = [], [], [], []
     for i, (train, val, check) in enumerate(folds(batch), 1):
         print(f"Excel fold {i}/5", flush=True)
-        x, y, _ = training_data(train)
-        with TemporaryDirectory(prefix="cellf-fold-") as tmp:
-            net, log = engine.train(
-                x, y, EXTENDED_NAMES, Path(tmp) / "Cellf.xlsx", seed=SEED, epochs=12
-            )
+        x, y, _ = training_data(train, extended=extended)
+        folder = out / f"fold-{i}"
+        folder.mkdir()
+        net, log = engine.train(x, y, schema, folder / "Cellf.xlsx", seed=SEED, epochs=12)
         cut = threshold(val, score(val, net))
+        engine.dump(folder / "model.json", net.export(schema, cut))
+        engine.dump(folder / "training.json", log)
         scores = score(check, net)
         held.extend(check)
         predictions.extend(scores)
@@ -229,6 +231,7 @@ def cross_validate(cache, out, baseline):
     result = dict(
         source_commit=REV,
         seed=SEED,
+        features=schema,
         development=development,
         baseline=report(old, score(old, prior), prior_cut),
         baseline_sha256=sha256(baseline.read_bytes()).hexdigest(),

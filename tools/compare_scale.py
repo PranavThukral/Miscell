@@ -49,13 +49,14 @@ def verify_workbook(model):
             raise ValueError("Workbook and exported model disagree")
 
 
-def verify_provenance(run, split):
+def verify_provenance(run, split, *, allow_code_change=False):
     """Reconcile the published workbook count against the frozen inputs and Excel job."""
 
     def read(name):
         return json.loads((run / name).read_text(encoding="utf-8"))
 
     source = read("provenance.json")
+    changed = []
     frozen = read("frozen.json")
     if hashlib.sha256((run / "model.json").read_bytes()).hexdigest() != frozen["model_sha256"]:
         raise ValueError("Frozen model hash mismatch")
@@ -64,7 +65,9 @@ def verify_provenance(run, split):
         if "feature_code" in meta:
             from cellf.continue_training import feature_code
 
-            if feature_code() != meta["feature_code"]:
+            current = feature_code()
+            changed = sorted(k for k, v in meta["feature_code"].items() if current.get(k) != v)
+            if changed and not allow_code_change:
                 raise ValueError("The feature extraction code changed since training")
         parent = Path(meta["parent"])
         if (
@@ -114,12 +117,15 @@ def verify_provenance(run, split):
         or sum(counts) + sum(train["mixture"]["strong_rows"]) != train["excel"]["examples"]
     ):
         raise ValueError("Excel training examples do not reconcile")
-    return dict(
+    result = dict(
         books=len(ids),
         layouts=len({b["layout"] for b in rows}),
         controls=counts[0],
         faults=counts[1],
     )
+    if changed:
+        result["changed_feature_files"] = changed
+    return result
 
 
 def main():
@@ -127,11 +133,18 @@ def main():
     p.add_argument("candidate", type=Path)
     p.add_argument("--previous", type=Path, default=Path("outputs/real"))
     p.add_argument("--cache", type=Path, default=Path("outputs/research"))
+    p.add_argument(
+        "--allow-code-change",
+        action="store_true",
+        help="report code drift while still requiring identical per-book test results",
+    )
     args = p.parse_args()
     verify_workbook(args.candidate)
     split = json.loads((args.previous / "split.json").read_text(encoding="utf-8"))
     result = compare(read_labeled(args.cache), split, args.previous / "model.json", args.candidate)
-    result["verified"] = verify_provenance(args.candidate.parent, split)
+    result["verified"] = verify_provenance(
+        args.candidate.parent, split, allow_code_change=args.allow_code_change
+    )
     print("Verified", result["verified"])
     known = json.loads((args.previous / "report.json").read_text(encoding="utf-8"))["test"]
     if result["previous"]["by_book"] != known["by_book"]:
