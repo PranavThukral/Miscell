@@ -27,8 +27,8 @@ from pathlib import Path
 from time import perf_counter
 
 from . import benchmark, corpus, engine, features, pairs, pipeline, scale
+from .augmented import extract
 from .corpus import fingerprint
-from .features import extract
 
 SEED = scale.SEED
 MIN_CELLS = 5
@@ -260,6 +260,11 @@ def run(
     trained_model, run_info = _model(model_path)
     prior_model, prior_info = _model(baseline)
     models = dict(run=trained_model, baseline=prior_model)
+    extra_code = ()
+    if any(mode == "table" for _, _, mode in models.values()):
+        from . import augmented, structure, tables
+
+        extra_code = (augmented.__file__, structure.__file__, tables.__file__)
 
     provenance = json.loads((run_dir / "provenance.json").read_text(encoding="utf-8"))
     books = provenance["books"]
@@ -363,6 +368,7 @@ def run(
                     pairs.__file__,
                     pipeline.__file__,
                     scale.__file__,
+                    *extra_code,
                     __file__,
                 )
             },

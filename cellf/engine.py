@@ -116,8 +116,13 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
     """Run only our template in isolated Windows Excel. No corpus strings enter COM."""
     from .features import EXTENDED_NAMES
 
-    extended = tuple(features) == EXTENDED_NAMES
-    schema = json.loads((ASSETS / ("extended.json" if extended else "schema.json")).read_text())
+    if len(features) > len(EXTENDED_NAMES):
+        schema_name, template = "table.json", "table.xlsx"
+    elif tuple(features) == EXTENDED_NAMES:
+        schema_name, template = "extended.json", "extended.xlsx"
+    else:
+        schema_name, template = "schema.json", "template.xlsx"
+    schema = json.loads((ASSETS / schema_name).read_text())
     if list(features) != schema["features"]:
         raise ValueError("Rebuild the Excel template for this feature schema")
     if not (1 <= epochs <= 1000 and 0 < rate <= 1):
@@ -153,7 +158,7 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
                 epochs=epochs,
                 order=order,
                 chunks=len(batches),
-                template="extended.xlsx" if extended else "template.xlsx",
+                template=template,
             ),
         )
         with (work / "numeric.bin").open("wb") as stream:

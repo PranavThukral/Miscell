@@ -1,17 +1,20 @@
 """Group originals before mutation. Only numeric features and binary training labels reach Excel."""
 
 import hashlib
+import json
 import random
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from time import perf_counter
 
 import numpy as np
 
 from . import engine
+from .augmented import TABLE, extract, names
 from .corpus import demo_books, fingerprint, mutate
 from .evaluation import Trial, choose_threshold, evaluate, failures
-from .features import EXTENDED_NAMES, FEATURE_NAMES, extract
+from .features import EXTENDED_NAMES, FEATURE_NAMES
 from .formulas import address, parse, split_address
 from .xlsx import highlight, read_book
 
@@ -42,8 +45,8 @@ class Case:
 
 
 def cases(books, families, seed):
-    for key, names in families.items():
-        name = names[0]
+    for key, members in families.items():
+        name = members[0]
         original = books[name]
         yield Case(name + "#0", name, "clean", original)
         group_seed = int.from_bytes(hashlib.sha256(f"{seed}/{key}".encode()).digest()[:4], "big")
@@ -203,6 +206,10 @@ def run(folder, out, *, seed=17, epochs=12):
 
 def load_auditor(model):
     """Dispatch on the serialized schema, preserving original demo models."""
+    schema = json.loads(Path(model).read_text(encoding="utf-8"))["features"]
+    if len(schema) > len(EXTENDED_NAMES):
+        net, cut = engine.Network.load(model, names(TABLE))
+        return net, cut, TABLE
     network, threshold = engine.Network.load(model, FEATURE_NAMES, alternate=EXTENDED_NAMES)
     return network, threshold, network.w.shape[1] == len(EXTENDED_NAMES) + 1
 

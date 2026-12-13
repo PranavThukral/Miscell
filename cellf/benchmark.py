@@ -10,10 +10,11 @@ from time import perf_counter
 import numpy as np
 
 from . import engine, pipeline
+from .augmented import extract, names
 from .benchmark_data import REV, Labeled, read_labeled
 from .corpus import demo_books
 from .evaluation import evaluate
-from .features import EXTENDED_NAMES, FEATURE_NAMES, extract
+from .features import EXTENDED_NAMES, FEATURE_NAMES
 
 SEED = 17
 
@@ -31,13 +32,13 @@ class Prepared:
 def prepare(books, groups, *, extended=True):
     # Keep every book in a split. Unannotated sheets supply context only.
     batch = []
-    for layout, names in groups.items():
-        for name in names:
+    width = len(names(extended))
+    for layout, members in groups.items():
+        for name in members:
             item = books[name]
             rows = extract(item.book, extended=extended)
             keys = [k for k, v in rows.items() if k[0] in item.sheets and v.supported]
             unknown = {k for k, v in rows.items() if k[0] in item.sheets and not v.supported}
-            width = len(EXTENDED_NAMES if extended else FEATURE_NAMES)
             x = np.asarray([rows[k].values for k in keys], float).reshape(-1, width)
             y = np.asarray([k in item.errors for k in keys], float)
             batch.append(Prepared(item, layout, keys, unknown, x, y))

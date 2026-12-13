@@ -345,15 +345,16 @@ def waterfill(counts, budget, cap=PER_BOOK):
     return take
 
 
-def synthetic_training(count):
+def synthetic_training(count, *, seed=SEED, extended=True):
     """One positive, its exact control, and hard negatives from each generated exercise."""
+    from .augmented import extract
     from .synthetic import generate
 
     xs, ys = [], []
     kinds, families = Counter(), Counter()
     silent = 0
     seen = set()
-    for case in generate(seed=SEED, count=count):
+    for case in generate(seed=seed, count=count):
         changed = {
             k for k in case.clean.keys() | case.book.keys() if case.clean.get(k) != case.book.get(k)
         }
@@ -363,8 +364,8 @@ def synthetic_training(count):
         if digest in seen:
             raise ValueError("Duplicate generated exercise")
         seen.add(digest)
-        clean = features.extract(case.clean, extended=True)
-        bad = features.extract(case.book, keys={case.target}, extended=True)
+        clean = extract(case.clean, extended=extended)
+        bad = extract(case.book, keys={case.target}, extended=extended)
         if any(case.target not in rows or not rows[case.target].supported for rows in (clean, bad)):
             raise ValueError(f"Unsupported generated target in {case.family}")
         xs.extend((bad[case.target].values, clean[case.target].values))
@@ -395,7 +396,7 @@ def synthetic_training(count):
             positives=sum(ys),
             by_kind=dict(kinds),
             by_family=dict(families),
-            seed=SEED,
+            seed=seed,
         ),
     )
 

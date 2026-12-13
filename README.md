@@ -4,9 +4,9 @@ Cellf learns to rank suspicious spreadsheet cells. Desktop Excel performs the tr
 
 ## Try it locally
 
-From this project's root, run `python -m cellf serve` and open http://127.0.0.1:8765/ on this computer. Click the sample button or drop an XLSX file, review the ranked cells and download the highlighted copy. Ctrl+C stops the server. Uploads use temporary local files that are removed after each request. Use trusted files only. This is a local demo with a 20 MiB upload limit.
+From this project's root, install the package with `python -m pip install -e .`. Run `python -m cellf serve --model cellf/assets/context-model.json` and open http://127.0.0.1:8765/ on this computer. Click the sample button or drop an XLSX file, review the ranked cells and download the highlighted copy. Ctrl+C stops the server. Uploads use temporary local files that are removed after each request. Use trusted files only. This is a local demo with a 20 MiB upload limit.
 
-Both `serve` and `audit` use `outputs/real/model.json` when available and fall back to `outputs/demo/model.json`. Supply `--model` to pick a different file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
+Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`, then `outputs/demo/model.json`. A fresh checkout uses the bundled 89-input checkpoint. Supply `--model` to pick a specific file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
 
 ## Train from scratch
 
@@ -85,6 +85,32 @@ Run `python -m cellf.diagnostics outputs/scale/trained/model.json` to examine cl
 
 On validation, 65 labeled errors share all 63 inputs with at least one unlabeled cell. The diagnostic groups identical inputs and calculates an optimistic recall bound at 90% precision. It assumes perfect knowledge of label counts and even permits accepting fractions of tied groups. That bound is 87.6% on this validation split. It applies only to these inputs, labels and split.
 
+## Continuing with table context
+
+The next stage adds 26 inputs to the same trained network. These include arithmetic relationships repeated down a table, subtotals across blank lines, matching column labels, and inconsistent references across similar worksheets. The new weights start at zero, preserving the original scores before the first update. Excel trains all 2,913 parameters. The new examples include 384 generated exercises, 71 of which have unchanged target values.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m cellf.continue_training --out outputs/scale/context-final
+python -m tools.compare_scale outputs/scale/context-final/model.json
+python -m cellf.diagnostics outputs/scale/context-final/model.json
+python -m cellf.challenge --cache outputs/scale/cache --run outputs/scale/context-final --count 500 --workers 6
+```
+
+The threshold and checkpoint are selected on 15 validation books by maximizing F0.5 subject to at least 90% precision. The 90% recall target is evaluated separately. The training code freezes the checkpoint before scoring the 14 labeled test books. Their earlier results have already informed project decisions, so treat later measurements as development estimates. An independent set of human-reviewed files is still needed for a general accuracy claim.
+
+The bundled checkpoint comes from round 3 of 7. On validation, 132 of 145 flags matched labels, covering 29.9% of known errors. On the 14 test books, it found 498 of 1,028 errors with 142 unmatched flags. That gives 77.8% precision and 48.4% recall. It caught 472 of 823 missing formulas, 26 of 205 wrong formulas and 58 of 95 serious errors. One workbook accounted for 328 hits. Excluding it gives 54.7% precision and 35.1% recall.
+
+On the same 500 reserved layouts the 89-input model detected 315 injected faults, down from 355 for its 63-input parent. Of the 315, 314 were newly flagged after the edit. The originals are unlabeled. On Campus, this checkpoint catches D9 and G11 and misses E14.
+
+The optional replay experiment revisits small workbooks from the original training layouts. It pairs a formula with an injected change, computes both examples using the complete workbook and excludes pairs whose inputs are identical. `--reference` stops before test scoring unless validation F0.5 improves without a drop in recall.
+
+```powershell
+python -m cellf.continue_training --out outputs/scale/replay --replay-books 2048 --workers 8 --reference outputs/scale/context-final
+```
+
+The replay experiment used 1,980 pairs from 2,048 books. It skipped 66 indistinguishable pairs and two unscorable cases. The best of eight Excel rounds found only 65 of 441 validation labels. It was rejected before test scoring.
+
 ## Synthetic training and evaluation
 
 The synthetic demo generates 15 workbook families and partitions them before injecting faults. Seed 17 assigns nine to training, three to validation and three to testing. Each trial starts with the original and changes one cell. Faults include operators, reference shifts, range bounds, dollar anchors, numeric literals, sheet references and formulas replaced by their current value.
@@ -126,4 +152,4 @@ $env:CELLF_TEST_EXCEL = "1"
 python -m pytest -q
 ```
 
-The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, train into `outputs/real`, set `$env:CELLF_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free template and the exercise are bundled under `cellf/assets`.
+The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, train into `outputs/real`, set `$env:CELLF_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free templates and the exercise are bundled under `cellf/assets`.

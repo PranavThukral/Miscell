@@ -136,11 +136,18 @@ def test_sample_matches_cli_demo_output():
 
 
 @pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
-def test_real_browser_review(tmp_path):
+@pytest.mark.parametrize(
+    "model,expected",
+    [
+        (Path("outputs/real/model.json"), {"E14", "G11", "D9"}),
+        (engine.ASSETS / "context-model.json", {"G11", "D9"}),
+    ],
+)
+def test_real_browser_review(tmp_path, model, expected):
     from openpyxl import load_workbook
     from playwright.sync_api import sync_playwright
 
-    gen = running(Path("outputs/real/model.json"))
+    gen = running(model)
     port = next(gen)
     try:
         with sync_playwright() as driver:
@@ -152,7 +159,7 @@ def test_real_browser_review(tmp_path):
             page.goto(f"http://127.0.0.1:{port}/")
             page.locator("#sample").click()
             page.locator("#results").wait_for()
-            assert page.locator("#findings tr").count() == 3
+            assert page.locator("#findings tr").count() == len(expected)
             page.locator("#file").set_input_files(
                 dict(
                     name="picked.xlsx",
@@ -185,7 +192,7 @@ def test_real_browser_review(tmp_path):
                     for row in book["Orders"]
                     for c in row
                     if c.fill.fgColor.rgb == "FFFFC857"
-                } == {"E14", "G11", "D9"}
+                } == expected
             finally:
                 book.close()
             assert not errors

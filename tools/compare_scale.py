@@ -7,19 +7,21 @@ from pathlib import Path
 
 import numpy as np
 
-from cellf import benchmark, engine
+from cellf import benchmark, engine, pipeline
 from cellf.benchmark_data import REV, read_labeled
-from cellf.features import EXTENDED_NAMES
 
 
 def compare(books, split, original, candidate):
     """Score at each saved cutoff. Check sensitivity to removing one layout at a time."""
     if split["source_commit"] != REV:
         raise ValueError("The source changed since the original benchmark")
-    batch = benchmark.prepare(books, split["groups"]["test"])
+    batches = {}
     results = {}
     for key, path in (("previous", original), ("expanded", candidate)):
-        net, cutoff = engine.Network.load(path, EXTENDED_NAMES)
+        net, cutoff, mode = pipeline.load_auditor(path)
+        if mode not in batches:
+            batches[mode] = benchmark.prepare(books, split["groups"]["test"], extended=mode)
+        batch = batches[mode]
         results[key] = benchmark.report(batch, benchmark.score(batch, net), cutoff)
     sensitivity = {}
     for layout, names in split["groups"]["test"].items():
@@ -38,9 +40,9 @@ def compare(books, split, original, candidate):
 
 def verify_workbook(model):
     """Verify that the deployed matrices came from the adjacent Excel workbook."""
-    net, _ = engine.Network.load(model, EXTENDED_NAMES)
+    net, _, _ = pipeline.load_auditor(model)
     saved, _, _ = engine._read_excel(
-        model.with_name("Cellf.xlsx"), len(EXTENDED_NAMES), len(net.w), 32, 1
+        model.with_name("Cellf.xlsx"), net.w.shape[1] - 1, len(net.w), 32, 1
     )
     for a, b in ((net.w, saved.w), (net.v, saved.v)):
         if not np.array_equal(a, b):
@@ -54,10 +56,29 @@ def verify_provenance(run, split):
         return json.loads((run / name).read_text(encoding="utf-8"))
 
     source = read("provenance.json")
-    train = read("training.json")
     frozen = read("frozen.json")
     if hashlib.sha256((run / "model.json").read_bytes()).hexdigest() != frozen["model_sha256"]:
         raise ValueError("Frozen model hash mismatch")
+    if "parent_sha256" in frozen:
+        meta = read("continuation.json")
+        if "feature_code" in meta:
+            from cellf.continue_training import feature_code
+
+            if feature_code() != meta["feature_code"]:
+                raise ValueError("The feature extraction code changed since training")
+        parent = Path(meta["parent"])
+        if (
+            hashlib.sha256((parent / "model.json").read_bytes()).hexdigest()
+            != frozen["parent_sha256"]
+        ):
+            raise ValueError("Starting weights changed")
+        if (parent / "provenance.json").read_bytes() != (run / "provenance.json").read_bytes():
+            raise ValueError("Continued model changed source provenance")
+        if meta["training_groups"] != split["groups"]["train"]:
+            raise ValueError("Continuation used different training groups")
+        train = json.loads((parent / "training.json").read_text(encoding="utf-8"))
+    else:
+        train = read("training.json")
     manifest = Path(source["manifest"]).read_bytes()
     if hashlib.sha256(manifest).hexdigest() != source["manifest_sha256"]:
         raise ValueError("Training manifest changed")
@@ -71,6 +92,14 @@ def verify_provenance(run, split):
         or len(ids) < source["target"]
     ):
         raise ValueError("Workbook count mismatch")
+    if "parent_sha256" in frozen and meta.get("replay_books"):
+        replay = read("replay.json")
+        if (
+            replay["selected"] != meta["replay_books"]
+            or replay["used"] != len(replay["books"])
+            or not set(replay["books"]).issubset(ids)
+        ):
+            raise ValueError("Replay used workbooks outside the pretraining sample")
     for b in rows:
         layout = b["actual_layout"]
         if layout in excluded or (source["reserved_challenge"] and int(layout, 16) % 10 == 0):

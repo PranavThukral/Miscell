@@ -15,6 +15,18 @@ from cellf.xlsx import highlight, read_book
 CAMPUS = engine.ASSETS / "Campus.xlsx"
 
 
+def test_audit_works_in_a_fresh_checkout(tmp_path, monkeypatch):
+    from cellf.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["cellf", "audit", str(CAMPUS)])
+    main()
+    out = tmp_path / "outputs/audit"
+    report = json.loads((out / "Campus.json").read_text())
+    assert [r["address"] for r in report["findings"]] == ["G11", "D9"]
+    assert read_book(out / "Campus.review.xlsx") == read_book(CAMPUS)
+
+
 def test_selective_extraction_keeps_full_context():
     b = read_book(CAMPUS)
     cells = {("Orders", "E14"), ("Orders", "D9"), ("Orders", "G11"), ("Orders", "C5")}

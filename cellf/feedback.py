@@ -44,7 +44,18 @@ def mine(train, replay, net, cut, seed, *, cap=48, replay_per_class=1536):
 
 
 def refine(
-    partial: Path, initial, first_log, train, val, replay, *, rounds, patience, floors, seed
+    partial: Path,
+    initial,
+    first_log,
+    train,
+    val,
+    replay,
+    *,
+    rounds,
+    patience,
+    floors,
+    seed,
+    feature_names=EXTENDED_NAMES,
 ):
     """Train on sampled feedback. A failed round never overwrites the incumbent."""
     if {b.layout for b in train} & {b.layout for b in val}:
@@ -72,7 +83,7 @@ def refine(
                 flush=True,
             )
             net, log = engine.train(
-                x, y, EXTENDED_NAMES, path, start_from=base, seed=seed + i, epochs=4, rate=rate
+                x, y, feature_names, path, start_from=base, seed=seed + i, epochs=4, rate=rate
             )
         scores = benchmark.score(val, net)
         cut = benchmark.threshold(
@@ -89,7 +100,7 @@ def refine(
             stale = 0
         else:
             stale += 1
-        engine.dump(path.with_suffix(".json"), net.export(EXTENDED_NAMES, cut))
+        engine.dump(path.with_suffix(".json"), net.export(feature_names, cut))
         history.append(
             dict(
                 round=i,

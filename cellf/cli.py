@@ -13,9 +13,14 @@ def main():
         prog="cellf", description="Excel-trained spreadsheet anomaly detection"
     )
     actions = p.add_subparsers(dest="command", required=True)
-    preferred = Path("outputs/real/model.json")
-    if not preferred.is_file():
-        preferred = Path("outputs/demo/model.json")
+    preferred = next(
+        (
+            path
+            for path in (Path("outputs/real/model.json"), Path("outputs/demo/model.json"))
+            if path.is_file()
+        ),
+        ASSETS / "context-model.json",
+    )
     train = actions.add_parser(
         "train", help="train in desktop Excel, validate, then run the benchmark"
     )
