@@ -7,23 +7,37 @@ from .features import EXTENDED_NAMES, FEATURE_NAMES
 from .features import extract as base_extract
 
 TABLE = "table"
+PATTERNS = "patterns"
+
+
+def modules(extended):
+    if extended in (True, False):
+        return ()
+    from . import structure, tables
+
+    if extended == TABLE:
+        return tables, structure
+    if extended == PATTERNS:
+        from . import formula_patterns, numeric_patterns
+
+        return tables, structure, formula_patterns, numeric_patterns
+    raise ValueError(f"Unknown feature schema: {extended}")
 
 
 def names(extended):
-    if extended == TABLE:
-        from . import structure, tables
-
-        return EXTENDED_NAMES + tuple(tables.NAMES) + tuple(structure.NAMES)
-    return EXTENDED_NAMES if extended else FEATURE_NAMES
+    base = EXTENDED_NAMES if extended else FEATURE_NAMES
+    result = base + tuple(name for module in modules(extended) for name in module.NAMES)
+    if len(result) != len(set(result)):
+        raise ValueError("Duplicate feature names")
+    return result
 
 
 def extract(book, *, extended=False, keys=None):
     rows = base_extract(book, extended=bool(extended), keys=keys)
-    if extended != TABLE or not rows:
+    if not rows:
         return rows
-    from . import structure, tables
 
-    for module in (tables, structure):
+    for module in modules(extended):
         signals = module.signals(book, rows.keys())
         default = ((0.0,) * len(module.NAMES), ())
         for key, row in rows.items():

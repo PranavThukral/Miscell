@@ -114,9 +114,12 @@ def _read_excel(path, p, h, n, epochs):
 
 def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_from=None):
     """Run only our template in isolated Windows Excel. No corpus strings enter COM."""
+    from .augmented import TABLE, names
     from .features import EXTENDED_NAMES
 
-    if len(features) > len(EXTENDED_NAMES):
+    if len(features) > len(EXTENDED_NAMES) and len(features) > len(names(TABLE)):
+        schema_name, template = "patterns.json", "patterns.xlsx"
+    elif len(features) > len(EXTENDED_NAMES):
         schema_name, template = "table.json", "table.xlsx"
     elif tuple(features) == EXTENDED_NAMES:
         schema_name, template = "extended.json", "extended.xlsx"

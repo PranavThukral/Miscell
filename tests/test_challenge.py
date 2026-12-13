@@ -167,6 +167,19 @@ def test_inject_changes_one_formula():
     assert challenge.inject({("S", "A1"): 1}, 7) is None
 
 
+def test_fresh_challenge_excludes_manifest_and_actual_layouts(tmp_path):
+    original = challenge_run(tmp_path, count=3)
+    prior = tmp_path / "challenge.json"
+    fresh = challenge_run(tmp_path, "fresh.json", exclude=prior)
+    assert fresh["selection"]["cases"] == 5
+    for field in ("layout", "actual_layout", "id"):
+        assert {c[field] for c in fresh["cases"]}.isdisjoint(c[field] for c in original["cases"])
+    original["inputs"]["manifest_sha256"] = "changed"
+    engine.dump(prior, original)
+    with pytest.raises(ValueError, match="manifest"):
+        challenge_run(tmp_path, "invalid.json", exclude=prior)
+
+
 def test_rank_counts_ties_against_the_target():
     scores = {"a": 0.9, "b": 0.5, "c": 0.5, "d": None, "e": 0.1}
     assert [challenge.rank(scores, k) for k in "abcde"] == [1, 3, 3, None, 4]

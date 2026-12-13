@@ -26,7 +26,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter
 
-from . import benchmark, corpus, engine, features, pairs, pipeline, scale
+from . import augmented, benchmark, corpus, engine, features, pairs, pipeline, scale
 from .augmented import extract
 from .corpus import fingerprint
 
@@ -240,6 +240,7 @@ def run(
     out=None,
     min_cells=MIN_CELLS,
     max_cells=MAX_CELLS,
+    exclude=None,
     loader=None,
 ):
     start = perf_counter()
@@ -260,11 +261,9 @@ def run(
     trained_model, run_info = _model(model_path)
     prior_model, prior_info = _model(baseline)
     models = dict(run=trained_model, baseline=prior_model)
-    extra_code = ()
-    if any(mode == "table" for _, _, mode in models.values()):
-        from . import augmented, structure, tables
-
-        extra_code = (augmented.__file__, structure.__file__, tables.__file__)
+    extra_code = [augmented.__file__]
+    for _, _, mode in models.values():
+        extra_code.extend(module.__file__ for module in augmented.modules(mode))
 
     provenance = json.loads((run_dir / "provenance.json").read_text(encoding="utf-8"))
     books = provenance["books"]
@@ -272,6 +271,14 @@ def run(
     trained = frozenset(b[k] for b in books for k in ("layout", "actual_layout"))
     _, locked, split_sha = scale.locked_split(research)
     records, duplicates, manifest_sha = scale.read_manifest(cache)
+    previous = set()
+    if exclude is not None:
+        prior = json.loads(Path(exclude).read_text(encoding="utf-8"))
+        if prior["inputs"]["manifest_sha256"] != manifest_sha:
+            raise ValueError("Prior challenge uses a different workbook manifest")
+        for case in prior["cases"]:
+            previous.update((case["layout"], case["actual_layout"]))
+            seen_ids.add(case["id"])
 
     families, skipped, rejected = defaultdict(list), Counter(), Counter()
     reserved_layouts = {r["layout"] for r in records if reserved(r["layout"])}
@@ -280,6 +287,8 @@ def run(
             rejected["training_layout"] += 1
         elif layout in locked:
             rejected["benchmark_layout"] += 1
+        elif layout in previous:
+            rejected["previous_challenge"] += 1
         else:
             families[layout] = []
     for r in records:
@@ -305,7 +314,7 @@ def run(
     ]
 
     cases, attempts, chosen, examined, i = [], Counter(), set(), 0, 0
-    args = (cache, loader, models, trained, locked, (min_cells, max_cells))
+    args = (cache, loader, models, trained, locked | previous, (min_cells, max_cells))
     if workers > 1:
         pool = ProcessPoolExecutor(workers, initializer=_init, initargs=args)
     else:
@@ -351,6 +360,7 @@ def run(
         ),
         inputs=dict(
             manifest_sha256=manifest_sha,
+            excluded_challenge_sha256=_sha(exclude) if exclude is not None else None,
             manifest_records=len(records),
             manifest_duplicates=duplicates,
             provenance_sha256=_sha(run_dir / "provenance.json"),
@@ -418,6 +428,7 @@ def main(argv=None):
     p.add_argument("--min-cells", type=int, default=MIN_CELLS)
     p.add_argument("--max-cells", type=int, default=MAX_CELLS)
     p.add_argument("--out", type=Path, help="default: RUN/challenge.json")
+    p.add_argument("--exclude", type=Path, help="exclude all layouts from a prior challenge")
     a = p.parse_args(argv)
     try:
         r = run(
@@ -428,6 +439,7 @@ def main(argv=None):
             baseline=a.baseline,
             research=a.research,
             out=a.out,
+            exclude=a.exclude,
             min_cells=a.min_cells,
             max_cells=a.max_cells,
         )

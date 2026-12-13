@@ -11,7 +11,7 @@ from time import perf_counter
 import numpy as np
 
 from . import engine
-from .augmented import TABLE, extract, names
+from .augmented import PATTERNS, TABLE, extract, names
 from .corpus import demo_books, fingerprint, mutate
 from .evaluation import Trial, choose_threshold, evaluate, failures
 from .features import EXTENDED_NAMES, FEATURE_NAMES
@@ -208,8 +208,9 @@ def load_auditor(model):
     """Dispatch on the serialized schema, preserving original demo models."""
     schema = json.loads(Path(model).read_text(encoding="utf-8"))["features"]
     if len(schema) > len(EXTENDED_NAMES):
-        net, cut = engine.Network.load(model, names(TABLE))
-        return net, cut, TABLE
+        mode = PATTERNS if len(schema) > len(names(TABLE)) else TABLE
+        net, cut = engine.Network.load(model, names(mode))
+        return net, cut, mode
     network, threshold = engine.Network.load(model, FEATURE_NAMES, alternate=EXTENDED_NAMES)
     return network, threshold, network.w.shape[1] == len(EXTENDED_NAMES) + 1
 
