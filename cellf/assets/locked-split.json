@@ -1,0 +1,216 @@
+{
+  "train": {
+    "e11c4fa36929f844": [
+      "financial/FinHrdshp_Wrksht.xls"
+    ],
+    "0a4dcab369bacc28": [
+      "homework/Lalit_TimeReport_Fall02.xls"
+    ],
+    "a6c2e2724d5ae31e": [
+      "inventory/Sample.Problem-Ch%2013.xls"
+    ],
+    "58b1e7e10292ecc4": [
+      "financial/Consolidated_Restatem#A7F7B.xls"
+    ],
+    "12b622c14a190855": [
+      "database/MyUA_BudgetFY04-FY08_11-13.xls"
+    ],
+    "d4b3b5b7b92aaca4": [
+      "financial/finrpt00.xls"
+    ],
+    "5d46e217965bc282": [
+      "financial/UofC-Class_of_1998-99#A7B02.xls"
+    ],
+    "39b33db8bb45e216": [
+      "financial/20030114144840!Superi#A7DEA.xls"
+    ],
+    "d51d6b8ad78f904e": [
+      "cs101/act3_lab23_posey.xls"
+    ],
+    "d831bffd4f549745": [
+      "financial/financial_outlook_sta#A7DE5.xls"
+    ],
+    "2a4dd7723c62a208": [
+      "database/moduleDBdataAttributes.xls"
+    ],
+    "36fe8ef68ee77f70": [
+      "financial/thelinescompanyrevisions.xls"
+    ],
+    "d91686a9c0c067b2": [
+      "database/rdc022801.xls"
+    ],
+    "111a0b9da8e1b84c": [
+      "homework/2003-4%20budget.xls"
+    ],
+    "a069d05e6aa301f4": [
+      "financial/summ0602.xls"
+    ],
+    "272ef2e50ae54d20": [
+      "inventory/DDAA_HW.xls"
+    ],
+    "7d849678b714ed2b": [
+      "modeling/01sumdat.xls"
+    ],
+    "b539acaff3b3e85f": [
+      "inventory/30Sep03InvVsPOM04TMRC#A87F6.xls"
+    ],
+    "aedd9e2ec29aade0": [
+      "financial/eg_spreadsheets.xls"
+    ],
+    "594bff8ceee15687": [
+      "modeling/Sponsoredprograms.xls"
+    ],
+    "95a612d1c5e32704": [
+      "forms3/joan-hasmanyIFs.xls"
+    ],
+    "48ef4e80977065e5": [
+      "inventory/Ch5-511Fun.xls"
+    ],
+    "813c50d4f643c886": [
+      "modeling/04%20En%20R&D-CRB-SOR#A8312.xls"
+    ],
+    "bc9c2d61c13658ab": [
+      "financial/3763250_Q304_factsheet.xls"
+    ],
+    "cb85db22931845ee": [
+      "financial/financial_outlook_sta#A7DE4.xls"
+    ],
+    "733d01edf27595b5": [
+      "modeling/ribimv001.xls"
+    ],
+    "482ee4264e54e320": [
+      "inventory/VRSinventory01.xls"
+    ],
+    "06ea32ff9d8071d7": [
+      "database/WCA_May2003.xls"
+    ],
+    "20b629d81815fd3e": [
+      "financial/PUBLIC%20FINANCE%20-%#A7DE0.xls"
+    ],
+    "4d72de4f3ddf9ce2": [
+      "database/Ag%20Statistics,%20NUE_2003.xls"
+    ],
+    "b4834e7d97f98d0c": [
+      "inventory/riglistana.xls"
+    ],
+    "9f2e1d1b2a60d9fd": [
+      "grades/contents.xls"
+    ],
+    "dc57e6ee0a873552": [
+      "database/inter2.xls"
+    ],
+    "b72c092ca17b7f41": [
+      "homework/gradef03-sec3.xls"
+    ],
+    "c8a28dc0d9ee3350": [
+      "database/epcdata2002.xls"
+    ],
+    "6ad762651a1b374e": [
+      "forms3/io_a3.wb1.reichwja.xl97.xls"
+    ],
+    "a6f3f165e5ce85de": [
+      "homework/lspreport_02feb04.xls"
+    ],
+    "b9efa39b05caa374": [
+      "inventory/driving.xls"
+    ],
+    "a9a65b54e3f458c3": [
+      "modeling/Sy_Cal_03Q2.xls"
+    ],
+    "cc4930a0a57c5a02": [
+      "grades/p36.xls"
+    ],
+    "f38d79ac2160395b": [
+      "inventory/timecorrect.xls"
+    ]
+  },
+  "validation": {
+    "47ded9c1693e0473": [
+      "grades/fastfacts03.xls"
+    ],
+    "d31e7774e5671584": [
+      "inventory/Regulation.xls"
+    ],
+    "36f93f650906ca77": [
+      "financial/FinancialInfo.xls"
+    ],
+    "e1e41ee849fae860": [
+      "grades/grades_Spring04_Geol%#A8A32.xls"
+    ],
+    "043b2ae8194f8929": [
+      "homework/tables.xls",
+      "modeling/Agenda_topics_8_27.xls"
+    ],
+    "35af328c2920bcf3": [
+      "modeling/ccmpo_model_cost_template.xls"
+    ],
+    "88dd10bef41da205": [
+      "financial/ti56.xls"
+    ],
+    "8d24f6627fbc628d": [
+      "grades/chartssection2.xls"
+    ],
+    "e4002354d8503342": [
+      "grades/timelinefor%20state%2#A7F3F.xls"
+    ],
+    "c2900b629e615f09": [
+      "financial/FinRep2001-02%20AGM2003.xls"
+    ],
+    "8d5c568b6fd4fb04": [
+      "database/Population.xls"
+    ],
+    "ca9c539688456d78": [
+      "grades/AP%20Three-Year%20Stu#A8BB8.xls"
+    ],
+    "d209241979950eea": [
+      "financial/yef00.xls"
+    ],
+    "8240790321e48ed2": [
+      "database/01-38-PK_tables-figures.xls"
+    ]
+  },
+  "test": {
+    "72a9466f4bfe9eb3": [
+      "database/SectionJ01b.xls"
+    ],
+    "f0477b050a4633a7": [
+      "homework/G140W04.xls"
+    ],
+    "8bc162fd4a36f160": [
+      "financial/Unaudited%20Dec%2003.xls"
+    ],
+    "f9b9aa4f1f97fec5": [
+      "financial/BLANK%20CHILDCARE%20F#A8B08.xls"
+    ],
+    "c9571950a82d284e": [
+      "database/1999%20PWR%20Effluent-DRAFT.xls"
+    ],
+    "b27731d1f2926c0c": [
+      "financial/financial-notes.xls"
+    ],
+    "2008aa2381e27f77": [
+      "financial/Annexure%20(Audited%2#A7E05.xls"
+    ],
+    "f92f3f4165453021": [
+      "database/document_de_reference#A828A.xls"
+    ],
+    "d4f63bb076c0cc63": [
+      "database/table_01_27.xls"
+    ],
+    "99fd13a036bd3101": [
+      "homework/HOMEWORK%202003.XLS"
+    ],
+    "53dd8dc6eb0b00f9": [
+      "financial/fin_accounts.xls"
+    ],
+    "1939e2a3a824e6a1": [
+      "financial/am_skandia_fin_supple#A80EE.xls"
+    ],
+    "b5af1ece5ba07b96": [
+      "database/FinalBudget.xls"
+    ],
+    "ad88f508647dbb4e": [
+      "financial/inc_exp.xls"
+    ]
+  }
+}

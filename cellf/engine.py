@@ -112,9 +112,10 @@ def _read_excel(path, p, h, n, epochs):
         book.close()
 
 
-def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15):
+def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_from=None):
     """Run only our template in isolated Windows Excel. No corpus strings enter COM."""
     from .features import EXTENDED_NAMES
+
     extended = tuple(features) == EXTENDED_NAMES
     schema = json.loads((ASSETS / ("extended.json" if extended else "schema.json")).read_text())
     if list(features) != schema["features"]:
@@ -126,7 +127,18 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15):
         raise ValueError("Invalid training data")
     rng = np.random.default_rng(seed)
     batches = make_batches(x, y, n, rng)
-    reference = initial(p, h, rng)
+    if start_from is None:
+        reference = initial(p, h, rng)
+    else:
+        if (
+            start_from.w.shape != (h, p + 1)
+            or start_from.v.shape != (h + 1,)
+            or not np.isfinite(start_from.w).all()
+            or not np.isfinite(start_from.v).all()
+        ):
+            raise ValueError("Incompatible warm start for the Excel template")
+        # The reference update mutates its network. Keep the previous checkpoint intact.
+        reference = Network(start_from.w.copy(), start_from.v.copy())
     order = [rng.permutation(len(batches)).tolist() for _ in range(epochs)]
     # Save only numeric data for the batch controller. Do not open user files in Excel.
     with tempfile.TemporaryDirectory(prefix="cellf-") as tmp:

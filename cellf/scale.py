@@ -13,7 +13,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -23,6 +22,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
+from uuid import uuid4
 
 import numpy as np
 
@@ -56,6 +56,8 @@ FINAL = (
     "validation-failures.json",
     "Campus.json",
     "Campus.review.xlsx",
+    "feedback.json",
+    "rounds",
 )
 _ID = re.compile(r"[0-9A-Za-z_-]{1,128}")
 
@@ -74,6 +76,8 @@ def _seed(text):
 
 def locked_split(research):
     path = Path(research) / "locked-split.json"
+    if not path.exists():
+        path = engine.ASSETS / "locked-split.json"
     split = json.loads(path.read_text(encoding="utf-8"))
     layouts = frozenset(k for part in split.values() for k in part)
     return split, layouts, hashlib.sha256(path.read_bytes()).hexdigest()
@@ -106,13 +110,22 @@ def read_manifest(cache):
     return records, duplicates, hashlib.sha256(raw).hexdigest()
 
 
-def order(records, exclude, max_cells=MAX_CELLS):
+def reserved(layout):
+    """Assign whole unseen layout groups to the injected-error challenge."""
+    return int(layout, 16) % 10 == 0
+
+
+def order(records, exclude, max_cells=MAX_CELLS, *, reserve=False):
     """Round-robin over layouts: the k-th book of a layout waits for every layout's (k-1)-th."""
     skipped = Counter()
     families = defaultdict(list)
     for r in records:
         if r["layout"] in exclude:
             skipped["benchmark_layout"] += 1
+        elif reserve and not re.fullmatch("[0-9a-f]{16}", r["layout"]):
+            skipped["invalid_layout"] += 1
+        elif reserve and reserved(r["layout"]):
+            skipped["challenge_layout"] += 1
         elif r["formulas"] < 1:
             skipped["no_formulas"] += 1
         elif r["cells"] > max_cells:
@@ -190,8 +203,10 @@ def _extract(job):
 
 
 def _code(*functions):
+    from . import context, formulas
+
     files = {Path(sys.modules[f.__module__].__file__) for f in functions}
-    files |= {Path(corpus.__file__), Path(features.__file__)}
+    files.update(Path(m.__file__) for m in (corpus, features, context, formulas))
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted(files)}
 
 
@@ -217,6 +232,7 @@ def prepare(
     retry_failed=False,
     loader=None,
     maker=None,
+    reserve=False,
 ):
     """Cache rows until the first `target` usable workbooks in priority order are known.
 
@@ -228,7 +244,7 @@ def prepare(
     cache, out = Path(cache), Path(out)
     folder = out / "rows"
     records, duplicates, digest = read_manifest(cache)
-    queue, skipped = order(records, exclude, max_cells)
+    queue, skipped = order(records, exclude, max_cells, reserve=reserve)
     code = _code(loader, maker)
     _claim(folder, code)
     if retry_failed:
@@ -236,7 +252,7 @@ def prepare(
             if json.loads(path.read_text(encoding="utf-8"))["reason"].startswith("error"):
                 path.unlink()
     usable, reasons, i = [], Counter(), 0
-    pool = ProcessPoolExecutor(workers, max_tasks_per_child=200) if workers > 1 else nullcontext()
+    pool = ProcessPoolExecutor(workers) if workers > 1 else nullcontext()
     with pool:
         while True:
             while i < len(queue) and len(usable) < target:
@@ -272,6 +288,7 @@ def prepare(
         duplicates=duplicates,
         skipped=dict(skipped),
         eligible=len(queue),
+        reserved_challenge=reserve,
         examined=i,
         unusable=dict(reasons),
         usable=len(usable),
@@ -326,6 +343,61 @@ def waterfill(counts, budget, cap=PER_BOOK):
     take = np.minimum(counts, lo)
     take[np.flatnonzero(counts > lo)[: budget - take.sum()]] += 1
     return take
+
+
+def synthetic_training(count):
+    """One positive, its exact control, and hard negatives from each generated exercise."""
+    from .synthetic import generate
+
+    xs, ys = [], []
+    kinds, families = Counter(), Counter()
+    silent = 0
+    seen = set()
+    for case in generate(seed=SEED, count=count):
+        changed = {
+            k for k in case.clean.keys() | case.book.keys() if case.clean.get(k) != case.book.get(k)
+        }
+        if changed != {case.target}:
+            raise ValueError("An exercise must change only its stated target")
+        digest = hashlib.sha256(repr(sorted(case.book.items())).encode()).digest()
+        if digest in seen:
+            raise ValueError("Duplicate generated exercise")
+        seen.add(digest)
+        clean = features.extract(case.clean, extended=True)
+        bad = features.extract(case.book, keys={case.target}, extended=True)
+        if any(case.target not in rows or not rows[case.target].supported for rows in (clean, bad)):
+            raise ValueError(f"Unsupported generated target in {case.family}")
+        xs.extend((bad[case.target].values, clean[case.target].values))
+        ys.extend((1, 0))
+        # Include plausible exceptions and actual input numbers as controls.
+        others = [(k, r) for k, r in clean.items() if k != case.target and r.supported]
+        rng = np.random.default_rng(_seed("exercise/" + digest.hex()))
+        for is_formula in (True, False):
+            options = [(k, r) for k, r in others if (r.kind == "formula") == is_formula]
+            exceptions = [r for k, r in options if k in case.exceptions]
+            prefer = [r for _, r in options if r.reasons or r.get("aggregate")]
+            pool = exceptions or prefer or [r for _, r in options]
+            if pool:
+                xs.append(pool[rng.integers(len(pool))].values)
+                ys.append(0)
+        kinds[case.kind] += 1
+        families[case.family] += 1
+        silent += int(case.silent)
+    if len(seen) != count:
+        raise ValueError("Unexpected exercise count")
+    return (
+        np.asarray(xs, float),
+        np.asarray(ys, float),
+        dict(
+            exercises=count,
+            silent=silent,
+            examples=len(ys),
+            positives=sum(ys),
+            by_kind=dict(kinds),
+            by_family=dict(families),
+            seed=SEED,
+        ),
+    )
 
 
 def mixture(strong, bulk, alpha, epochs, updates=UPDATES):
@@ -392,6 +464,13 @@ def _passes(m, floors):
     return all(m[k] is not None and m[k] >= floors[k] for k in ("precision", "recall"))
 
 
+def validation_cut(batch, scores, floors):
+    """Prefer an attainable F0.5 optimum within the specified precision/recall region."""
+    return benchmark.threshold(
+        batch, scores, min_precision=floors["precision"], min_recall=floors["recall"]
+    )
+
+
 def run(
     cache,
     out,
@@ -409,6 +488,10 @@ def run(
     retry_failed=False,
     loader=None,
     maker=None,
+    reserve=False,
+    exercises=0,
+    rounds=1,
+    patience=3,
 ):
     start = perf_counter()
     out = Path(out)
@@ -428,11 +511,14 @@ def run(
         retry_failed=retry_failed,
         loader=loader,
         maker=maker,
+        reserve=reserve,
     )
     staged = perf_counter()
     bulk = [load_rows(out / "rows", r) for r in plan["selected"]]
     if any(b.layout in exclude for b in bulk):
         raise ValueError("A benchmark layout reached the bulk rows")
+    if reserve and any(reserved(b.layout) for b in bulk):
+        raise ValueError("A challenge layout reached the bulk rows")
     books = benchmark_data.read_labeled(research)
     split = pipeline.groups({n: t.book for n, t in books.items()}, SEED)
     if split != locked:
@@ -440,7 +526,13 @@ def run(
     train = benchmark.prepare(books, split["train"])
     val = benchmark.prepare(books, split["validation"])
     sx, sy, sampling = benchmark.training_data(train)
-    old_val = benchmark.prepare(books, split["validation"], extended=prior_extended)
+    if exercises:
+        xx, yy, detail = synthetic_training(exercises)
+        sampling["additional_exercises"] = detail
+        sx, sy = np.vstack([sx, xx]), np.concatenate([sy, yy])
+    old_val = (
+        val if prior_extended else benchmark.prepare(books, split["validation"], extended=False)
+    )
     prior_val = benchmark.score(old_val, prior)
     base_val = benchmark.report(old_val, prior_val, prior_cut)
     floors = dict(precision=min_precision, recall=min_recall)
@@ -455,8 +547,10 @@ def run(
             x, y, info, _ = mixture((sx, sy), bulk, a, e, updates)
             net, losses = rehearse(x, y, e)
             scores = benchmark.score(val, net)
-            m = _brief(benchmark.report(val, scores, benchmark.threshold(val, scores)))
-            feasible = info["books_used"] >= target and info["planned_updates"] <= 1.1 * updates
+            m = _brief(benchmark.report(val, scores, validation_cut(val, scores, floors)))
+            feasible = (
+                info["books_with_both"] >= target and info["planned_updates"] <= 1.1 * updates
+            )
             table.append(dict(info, **m, feasible=feasible, passes=feasible and _passes(m, floors)))
             table[-1]["loss"] = losses
             nets[a, e] = net
@@ -468,20 +562,23 @@ def run(
     rehearsed = perf_counter()
     partial = out / "partial"
     if partial.exists():
-        shutil.rmtree(partial)
+        partial.rename(out / f"previous-attempt-{uuid4().hex}")
     partial.mkdir(parents=True)
     engine.dump(
         partial / "rehearsal.json",
         dict(floors=floors, baseline_validation=_brief(base_val), configs=table),
     )
     passing = [r for r in table if r["passes"]]
+    if not passing and rounds > 1:
+        # A subpar start can be refined, but still needs to pass before export.
+        passing = [r for r in table if r["feasible"]]
     if not passing:
         raise ValueError(f"No mixture met the validation floors {floors}. See {partial}")
     best = max(passing, key=lambda r: (r["f05"], -r["epochs"], r["alpha"]))
     a, e = best["alpha"], best["epochs"]
     x, y, info, take = mixture((sx, sy), bulk, a, e, updates)
-    if info["books_used"] < target:
-        raise Shortfall(f"Only {info['books_used']} of {target} workbooks reach the training rows")
+    if info["books_with_both"] < target:
+        raise Shortfall(f"Only {info['books_with_both']} of {target} books supplied both classes")
     print(
         f"Excel: alpha {a}, {e} epochs, {len(y)} rows, {info['planned_updates']} updates, "
         f"about {info['estimated_seconds']} s",
@@ -491,7 +588,6 @@ def run(
     net, log = engine.train(
         x, y, EXTENDED_NAMES, partial / "Cellf.xlsx", seed=SEED, epochs=e, rate=RATE
     )
-    trained = perf_counter()
     ref = nets[a, e]
     replay = {
         name: float(np.max(np.abs(np.asarray(p) - np.asarray(q))))
@@ -503,8 +599,27 @@ def run(
     }
     if any(not np.isfinite(v) or v > 1e-6 for v in replay.values()):
         raise ArithmeticError(f"Excel model differs from the rehearsal replay: {replay}")
+    feedback_summary = None
+    if rounds > 1:
+        from .feedback import refine
+
+        net, history = refine(
+            partial,
+            net,
+            log,
+            train,
+            val,
+            (x, y),
+            rounds=rounds,
+            patience=patience,
+            floors=floors,
+            seed=SEED,
+        )
+        feedback_summary = {k: v for k, v in history.items() if k != "rounds"}
+        feedback_summary["rounds_run"] = len(history["rounds"])
+    trained = perf_counter()
     val_scores = benchmark.score(val, net)
-    cut = benchmark.threshold(val, val_scores)
+    cut = validation_cut(val, val_scores, floors)
     validation = benchmark.report(val, val_scores, cut)
     if not _passes(validation, floors):
         raise ArithmeticError("Excel model failed validation floors that its replay passed")
@@ -520,12 +635,13 @@ def run(
         objective="validation F0.5",
         floors=floors,
         validation=_brief(validation),
+        feedback=feedback_summary,
     )
     engine.dump(partial / "frozen.json", frozen)
     # Test workbooks are scored only now, against the threshold already on disk.
     test = benchmark.prepare(books, split["test"])
     test_scores = benchmark.score(test, net)
-    old = benchmark.prepare(books, split["test"], extended=prior_extended)
+    old = test if prior_extended else benchmark.prepare(books, split["test"], extended=False)
     old_scores = benchmark.score(old, prior)
     demo = demo_books(SEED)
     cases = pipeline.cases(demo, pipeline.groups(demo, SEED)["test"], SEED)
@@ -552,6 +668,16 @@ def run(
     ]
     data = dict(
         bulk_books_used=len(used),
+        books_with_both=info["books_with_both"],
+        reserved_challenge=reserve,
+        source_counts=dict(
+            Counter(
+                "/".join(b["source"].split("/")[:2])
+                if b["source"].startswith("sheetpedia/")
+                else b["source"].split("/")[0]
+                for b in used
+            )
+        ),
         target=target,
         distinct_layouts=len({b["actual_layout"] for b in used}),
         manifest_layout_mismatches=sum(b["layout"] != b["actual_layout"] for b in used),
@@ -575,12 +701,19 @@ def run(
     )
     engine.dump(
         partial / "training.json",
-        dict(excel=log, replay_max_abs_difference=replay, mixture=info, chosen=best),
+        dict(
+            excel=log,
+            replay_max_abs_difference=replay,
+            mixture=info,
+            chosen=best,
+            feedback=feedback_summary,
+        ),
     )
     report = dict(
         source_commit=benchmark_data.REV,
         seed=SEED,
         frozen=frozen,
+        feedback=feedback_summary,
         training=dict({k: v for k, v in log.items() if k != "loss"}, mixture=info, replay=replay),
         data=data,
         baseline_sha256=hashlib.sha256(Path(baseline).read_bytes()).hexdigest(),
@@ -624,7 +757,11 @@ def run(
 def status(cache, out, research, max_cells=MAX_CELLS):
     _, exclude, _ = locked_split(research)
     records, duplicates, _ = read_manifest(cache)
-    queue, skipped = order(records, exclude, max_cells)
+    plan = Path(out) / "plan.json"
+    saved = json.loads(plan.read_text(encoding="utf-8")) if plan.exists() else {}
+    queue, skipped = order(
+        records, exclude, max_cells, reserve=saved.get("reserved_challenge", True)
+    )
     folder = Path(out) / "rows"
     states = Counter((_state(folder, r["id"]) or "pending").split(":")[0] for r in queue)
     print(
@@ -635,9 +772,8 @@ def status(cache, out, research, max_cells=MAX_CELLS):
         f"rows {states.pop('ok', 0)} usable, {states.pop('pending', 0)} pending, "
         f"unusable {dict(states)}"
     )
-    plan = Path(out) / "plan.json"
-    if plan.exists():
-        p = json.loads(plan.read_text(encoding="utf-8"))
+    if saved:
+        p = saved
         print(
             f"plan {p['usable']}/{p['target']} selected over {p['layouts']} layouts"
             + (" SHORTFALL" if p["shortfall"] else "")
@@ -660,7 +796,14 @@ def main(argv=None):
     p.add_argument("--cache", type=Path, required=True, help="folder with manifest.jsonl")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--rounds", type=int, default=1, help="total Excel rounds including feedback")
+    p.add_argument(
+        "--patience", type=int, default=3, help="stop after this many validation non-improvements"
+    )
     p.add_argument("--target", type=int, default=7000, help="distinct workbooks to train on")
+    p.add_argument(
+        "--exercises", type=int, default=0, help="additional independent synthetic training cases"
+    )
     p.add_argument("--research", type=Path, default=Path("outputs/research"))
     p.add_argument("--baseline", type=Path, default=Path("outputs/real/model.json"))
     p.add_argument("--updates", type=int, default=UPDATES, help="Excel update budget, ~8 ms each")
@@ -672,7 +815,9 @@ def main(argv=None):
     stage.add_argument("--prepare-only", action="store_true", help="cache rows, then stop")
     stage.add_argument("--status", action="store_true")
     args = p.parse_args(argv)
-    if args.workers < 1 or args.target < 1 or args.updates < max(EPOCHS):
+    if args.rounds < 1 or args.patience < 1:
+        p.error("rounds and patience must be positive")
+    if args.exercises < 0 or args.workers < 1 or args.target < 1 or args.updates < max(EPOCHS):
         p.error("workers, target and updates must be positive")
     try:
         if args.status:
@@ -686,6 +831,7 @@ def main(argv=None):
                 workers=args.workers,
                 max_cells=args.max_cells,
                 retry_failed=args.retry_failed,
+                reserve=True,
             )
             print(f"Ready: {plan['usable']} workbooks over {plan['layouts']} layouts in {args.out}")
             return
@@ -701,6 +847,10 @@ def main(argv=None):
             min_recall=args.min_recall,
             max_cells=args.max_cells,
             retry_failed=args.retry_failed,
+            reserve=True,
+            exercises=args.exercises,
+            rounds=args.rounds,
+            patience=args.patience,
         )
         for key in ("baseline", "test"):
             m = r[key]

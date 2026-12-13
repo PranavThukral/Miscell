@@ -12,6 +12,33 @@ from cellf.features import EXTENDED_NAMES
 CALLS = []
 
 
+def test_reserve_groups_and_packaged_benchmark_split(tmp_path):
+    split, layouts, _ = scale.locked_split(tmp_path)
+    assert len(layouts) == 69 and sum(len(v) for p in split.values() for v in p.values()) == 70
+    records = [
+        dict(id=str(i), layout=layout, formulas=1, cells=2)
+        for i, layout in enumerate(
+            ["000000000000000a", "000000000000000a", "000000000000000b", next(iter(layouts))]
+        )
+    ]
+    chosen, skipped = scale.order(records, layouts, reserve=True)
+    assert chosen == [records[2]]
+    assert skipped == {"benchmark_layout": 1, "challenge_layout": 2}
+
+
+def test_feasible_threshold_can_differ_from_unconstrained():
+    from types import SimpleNamespace
+
+    b = SimpleNamespace(item=SimpleNamespace(errors={"a", "b"}), y=np.array([1.0, 0.0, 1.0]))
+    scores = [np.array([0.9, 0.8, 0.7])]
+    assert scale.benchmark.threshold([b], scores) == 0.9
+    assert scale.validation_cut([b], scores, dict(precision=0.6, recall=1)) == 0.7
+    # Infeasible runs still have a diagnostic score, but cannot be selected.
+    floors = dict(precision=0.95, recall=1)
+    assert scale.validation_cut([b], scores, floors) == 0.9
+    assert not scale._passes(dict(precision=1, recall=0.5), floors)
+
+
 def fake_load(cache, record):
     """Family f gets f + 1 terms per formula, so families have distinct layouts."""
     family, i = map(int, re.findall(r"\d+", record["path"]))

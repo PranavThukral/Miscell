@@ -70,8 +70,8 @@ def training_data(batch, *, cap=64):
     )
 
 
-def threshold(batch, scores, beta=0.5):
-    """Optimize pooled F-beta on validation, include ties and unreachable labels."""
+def threshold(batch, scores, beta=0.5, *, min_precision=0, min_recall=0):
+    """Optimize pooled F-beta, returning the unconstrained best for diagnosis if infeasible."""
     total = sum(len(b.item.errors) for b in batch)
     y = np.concatenate([b.y for b in batch])
     p = np.concatenate(scores)
@@ -84,6 +84,9 @@ def threshold(batch, scores, beta=0.5):
     ends = np.flatnonzero(np.r_[p[:-1] != p[1:], True])
     tp = np.cumsum(y[idx])[ends]
     f = (1 + beta**2) * tp / (beta**2 * total + ends + 1)
+    feasible = (tp / (ends + 1) >= min_precision) & (tp / total >= min_recall)
+    if feasible.any():
+        f = np.where(feasible, f, -1)
     return float(p[ends[np.argmax(f)]])
 
 

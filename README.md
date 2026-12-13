@@ -45,6 +45,34 @@ The real run's `report.json` includes counts by file, interval estimates from 2,
 
 Across the 56 development books, pooled five-fold precision was 26.5% and recall was 12.7% (339 hits, 942 unmatched flags). The original synthetic baseline achieved 10.3% precision and 3.1% recall on those books. The expanded model raised alarms in four of seven books without labels. Individual folds ranged from 15.6% to 75.0% precision. The development set helped shape the features and training recipe, so this is a stability check. Only the 14-book test was kept separate from development.
 
+## Training on public workbooks
+
+The larger run uses [Enron spreadsheets](https://doi.org/10.6084/m9.figshare.1221767), the [FUSE web corpus](https://doi.org/10.5281/zenodo.581678) and a [Sheetpedia sample](https://huggingface.co/datasets/tianzl66/Sheetpedia_xlsx). These files provide spreadsheet layouts. Cellf injects errors to create training labels. It assumes the original cell and selected neighbors are valid controls, so the labels can be noisy. Keep the public archives, decoded cells and source manifests local. The Git repository excludes them.
+
+First complete the small benchmark above. The source collection commands need several GB of local storage and bandwidth. Skip them if the source folders already exist.
+
+```powershell
+python -m pip install "py7zr==1.1.4" "olefile==0.47" "requests==2.34.2"
+python -I tools/fetch_large_corpus.py all --fuse-volumes 60 --workers 12
+python -I tools/fetch_sheetpedia.py download
+python -I tools/fetch_sheetpedia.py index
+python -I tools/fetch_sheetpedia.py extract --target 12000 --seed 20261212
+```
+
+The importer excludes EUSES, favors the original when FUSE IDs overlap and deduplicates decoded sheet contents. The trainer excludes the 69 benchmark layouts and reserves roughly 10% of remaining layout hashes for evaluation. It samples across layouts before reusing one. Each counted workbook supplies at least one control and one injected fault. Above 400 cells, training uses a neighborhood around the fault. Long dependency chains and distant copies can be undercounted. Audits still use the full workbook.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m cellf.bulk --training-sources --workers 8 --max-cells 200000 --heap-mb 640 --timeout 45
+python -m cellf.scale --cache outputs/scale/cache --out outputs/scale/trained --workers 12 --target 14000 --updates 21000 --exercises 768 --rounds 8 --patience 4
+python -m tools.compare_scale outputs/scale/trained/model.json
+python -m cellf.challenge --cache outputs/scale/cache --run outputs/scale/trained --count 500 --workers 6
+```
+
+Use a new output folder for a new run. Add `--prepare-only` to cache features and stop before training. The first round combines annotated examples, generated tables and controlled mutations on real workbooks. NumPy rehearses batch mixes and pass counts on validation. Excel then trains the chosen configuration. Later Excel rounds start from the best weights, prioritize missed and incorrectly flagged training cells, and replay a sample of earlier examples. Predictions affect sampling only. The original labels stay fixed.
+
+The run keeps each checkpoint under `rounds/` and records decisions in `feedback.json`. Four consecutive rounds without a higher validation F0.5 stop this run early. The winner must meet both validation floors before the test step. `provenance.json` records each workbook's contribution. `comparison.json` independently checks the saved weights, training counts and labeled results. `challenge.json` compares both frozen models on one injected error per unseen layout. Extra flags on the unannotated originals need human review.
+
 ## Synthetic training and evaluation
 
 The synthetic demo generates 15 workbook families and partitions them before injecting faults. Seed 17 assigns nine to training, three to validation and three to testing. Each trial starts with the original and changes one cell. Faults include operators, reference shifts, range bounds, dollar anchors, numeric literals, sheet references and formulas replaced by their current value.
