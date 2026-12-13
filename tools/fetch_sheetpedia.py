@@ -17,12 +17,12 @@ The files are for local research use and must not be redistributed or committed.
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import datetime as dt
 import hashlib
 import io
 import json
-import os
 import random
 import re
 import sys
@@ -51,13 +51,17 @@ MAX_MEMBER = 64 << 20          # skip archive members larger than this
 MAX_UNZIPPED = 256 << 20       # zip-bomb guard per workbook (sum of parts read)
 
 EF_RE = re.compile(r"^(?P<att>\d+)d(?P<ts>\d{9,10})-(?P<slug>.+)\.xlsx$", re.I)
+EF_NOTS_RE = re.compile(r"^(?P<att>\d+)-(?P<slug>.+)\.xlsx$", re.I)   # attachment id without post timestamp
 UUID_RE = re.compile(r"^(?P<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.xlsx$", re.I)
-ENRON_RE = re.compile(r"^(?P<owner>[a-z][a-z0-9_.\-]*?)__(?P<num>\d+)__(?P<name>.+)\.xlsx$", re.I)
+ENRON_RE = re.compile(r"^(?:backup of )?(?P<owner>[a-z][a-z0-9_.'\-]*?)__(?P<num>\d+)__(?P<name>.+)\.xlsx$", re.I)
 F_RE = re.compile(rb"<(?:\w+:)?f[ >/]")
 FTEXT_RE = re.compile(rb"<c [^>]*?r=\"([A-Z]+\d+)\"[^>]*><(?:\w+:)?f(?: [^>]*)?>([^<]*)</")
 SHEET_RE = re.compile(rb"<(?:\w+:)?sheet [^>]*?name=\"([^\"]*)\"")
 APP_RE = re.compile(rb"<Application>([^<]*)</Application>")
 FUNC_RE = re.compile(r"\b([A-Z][A-Z0-9.]*)\(")
+# Trailing filename noise on forum slugs ("...-solution-1-", "...-copy", "...-v2") that marks
+# re-uploads of the same thread workbook.
+DERIVED_TAIL_RE = re.compile(r"(?:-+(?:copy|solution|solved|answer|updated|revised|new|final|fixed|v?\d{1,2}|edit(?:ed)?))+-*$")
 
 
 def log(msg: str) -> None:
@@ -127,6 +131,8 @@ def classify(base: str) -> dict:
                 "year": dt.datetime.fromtimestamp(ts, dt.timezone.utc).year, "slug": m["slug"]}
     if m := UUID_RE.match(base):
         return {"source": "fuse", "orig_id": m["uuid"].lower()}
+    if m := EF_NOTS_RE.match(base):
+        return {"source": "excelforum", "orig_id": m["att"], "slug": m["slug"]}
     if m := ENRON_RE.match(base):
         return {"source": "enron", "orig_id": f"{m['owner']}__{m['num']}", "slug": m["name"]}
     return {"source": "other"}
@@ -211,7 +217,20 @@ def index(args: argparse.Namespace) -> None:
 # --------------------------------------------------------------------------- select + extract
 def load_index() -> list[dict]:
     with open(INDEX, encoding="utf-8") as fh:
-        return [json.loads(line) for line in fh]
+        rows = [json.loads(line) for line in fh]
+    for r in rows:  # re-derive source/IDs so classifier fixes apply without re-indexing
+        for k in ("source", "orig_id", "post_ts", "year", "slug"):
+            r.pop(k, None)
+        r.update(classify(r["member"].rsplit("/", 1)[-1]))
+    # Attachment IDs grow over time: date the timestamp-less ExcelForum files by
+    # the nearest dated attachment ID.
+    dated = sorted((int(r["orig_id"]), r["year"]) for r in rows if r.get("year"))
+    keys = [d[0] for d in dated]
+    for r in rows:
+        if r["source"] == "excelforum" and "year" not in r and dated:
+            i = min(bisect.bisect_left(keys, int(r["orig_id"])), len(dated) - 1)
+            r["year"], r["year_estimated"] = dated[i][1], True
+    return rows
 
 
 def size_band(n: int) -> str:
@@ -220,7 +239,7 @@ def size_band(n: int) -> str:
 
 def select(rows: list[dict], target: int, seed: int) -> tuple[list[dict], collections.Counter]:
     why = collections.Counter()
-    seen_sha, seen_fp, seen_ef, cands = set(), set(), set(), []
+    seen_sha, seen_fp, seen_ef, seen_slug, cands = set(), set(), set(), set(), []
     # Deterministic order so dedup keeps the earliest-posted / lowest-id copy.
     rows = sorted(rows, key=lambda r: (r.get("post_ts") or 0, r.get("orig_id") or "", r["member"]))
     for r in rows:
@@ -242,6 +261,12 @@ def select(rows: list[dict], target: int, seed: int) -> tuple[list[dict], collec
                 why["dup-attachment-id"] += 1
                 continue
             seen_ef.add(r["orig_id"])
+            stem = DERIVED_TAIL_RE.sub("", r["slug"].lower())
+            if len(stem) >= 25:  # short stems ("help-book1") are too generic to mean "same thread"
+                if stem in seen_slug:
+                    why["dup-derived-thread-upload"] += 1
+                    continue
+                seen_slug.add(stem)
         # Same sheet layout + identical formulas at identical addresses = derived copy.
         if r["formula_cells"] >= 3:
             if r["formula_fp"] in seen_fp:
@@ -314,8 +339,6 @@ def extract(args: argparse.Namespace) -> None:
     if written != len(picked):
         raise SystemExit(f"wrote {written} of {len(picked)} selected workbooks")
 
-    fields = ["path", "source", "orig_id", "archive_member", "sha256", "bytes", "sheets", "formula_cells",
-              "distinct_funcs", "year", "app", "vba", "external_links"]
     with open(OUT / "manifest.jsonl", "w", encoding="utf-8") as fh:
         for r in sorted(picked, key=out_name):
             fh.write(json.dumps({
@@ -323,6 +346,7 @@ def extract(args: argparse.Namespace) -> None:
                 "sha256": r["sha256"], "bytes": r["bytes"], "sheets": len(r["sheet_names"]),
                 "sheet_names": r["sheet_names"], "formula_cells": r["formula_cells"],
                 "distinct_funcs": r["distinct_funcs"], "top_funcs": r["funcs"], "year": r.get("year"),
+                "year_estimated": r.get("year_estimated", False), "slug": r.get("slug"),
                 "app": r.get("app"), "vba": r["vba"], "external_links": r["external_links"],
             }, ensure_ascii=False) + "\n")
     with open(OUT / "SHA256SUMS", "w", encoding="utf-8", newline="\n") as fh:
@@ -339,6 +363,7 @@ def extract(args: argparse.Namespace) -> None:
         "multi_sheet_selected": sum(len(r["sheet_names"]) > 1 for r in picked),
         "archive_members": len(rows),
         "archive_by_source": collections.Counter(r["source"] for r in rows),
+        "archive_with_formulas_by_source": collections.Counter(r["source"] for r in rows if r.get("formula_cells")),
         "archive_sheet_count_hist(5=5+)": dict(sorted(sheet_hist.items())),
         "filter_counts": why,
     }

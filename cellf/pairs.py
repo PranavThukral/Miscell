@@ -6,13 +6,16 @@ copy, and returns ``(kind, values, target)`` rows with EXTENDED_NAMES values:
 - the corrupted cell, target 1, ``kind`` naming the change: hardcode,
   reference, range, operator, anchor or constant;
 - the same cell in the original book, kind "control", target 0;
-- up to HARD occupied neighbours of the corrupted cell in the corrupted copy,
-  kind "control", target 0.
+- up to HARD cells near it in the corrupted copy, kind "control", target 0: a
+  copy of the formula beside it (or another adjacent formula) and a literal
+  number the formula reads.
 
-Labels are weak. A control assumes that the original formula and its labelled
-neighbours are correct. No other cell is labelled, and a book without a usable
-formula returns no rows. A corruption whose features equal its control's is
-replaced by another kind and finally by a hardcode, which always changes them.
+Labels are weak. A control assumes that the original formula, its neighbour and
+its literal input are correct. Inputs sitting between two copies of one formula
+are never used, since they may be pasted values. No other cell is labelled, and
+a book without a usable formula returns no rows. A corruption whose features
+equal its control's is replaced by another kind and finally by a hardcode,
+which always changes them.
 
 Formulas are tokenized, never evaluated. A hardcoded value is the sum of a SUM
 range holding only literal numbers, or one +, -, *, / between two literal
@@ -20,14 +23,16 @@ operands, sometimes perturbed like a stale paste. Any other formula gets a
 typed number on the scale of its literal inputs.
 
 Books with more than SMALL cells are not extracted whole. Each site is extracted
-from a patch: a box around it, the rows and columns of its labelled cells out to
-STRIP cells, the cells read by its formula, its corruptions, its labelled
-neighbours and their neighbours' formulas shifted onto them, a halo around the
-ends of those ranges and one cell per sheet so references resolve. Features
-that need distant cells are approximate there. Dependents stop at the patch
-edge and miss other sheets, template counts only see the patch, bottom_edge
-misses column gaps longer than STRIP and ranges larger than EXPAND_LIMIT cells
-contribute at most BIG_CAP precedents.
+from a patch: a box around it and each labelled cell, their rows and columns
+out to STRIP cells, the cells read by the formula, its corruptions, the
+labelled cells and their neighbours' formulas shifted onto them, a halo around
+the ends of ranges a labelled formula reads, up to COPIES far copies of the
+nearby templates and one cell per sheet so references resolve. Far formulas
+inside ranges over SUM_AREA cells are stand-in zeros. Features that need
+distant cells are approximate there. Dependents stop at the patch edge, at
+stand-ins and at other sheets, template counts can miss copies of rarer
+templates, bottom_edge misses column gaps longer than STRIP and ranges larger
+than EXPAND_LIMIT cells contribute at most BIG_CAP precedents.
 """
 
 from __future__ import annotations
@@ -35,10 +40,9 @@ from __future__ import annotations
 import math
 import random
 import re
-from bisect import bisect_left, bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 
 from openpyxl.formula import Tokenizer
 from openpyxl.formula.tokenizer import Token
@@ -49,17 +53,20 @@ from cellf.formulas import MAX_COL, MAX_ROW, Parsed, Ref, col_index, col_letters
 Key = tuple[str, str]
 Example = tuple[str, tuple[float, ...], int]
 
-SMALL = 600  # books up to this many cells are extracted whole, so their features are exact
-SAMPLE = 48  # formulas inspected when choosing sites
+SMALL = 400  # books up to this many cells are extracted whole (exact, and no slower than a patch)
+SAMPLE = 24  # formulas inspected when choosing sites, up to 4x when few are usable
 SITES = 2
 HARD = 2
-BOX = WINDOW + 2  # covers the comparison windows of neighbours two cells away
+BOX = WINDOW + 2  # around the site: covers the windows of neighbours two cells away
 STRIP = 64  # reach along each labelled cell's row and column
 HALO = WINDOW + 1  # around both ends of a range read by a labelled formula
-SCAN = 1024  # ranges up to this area are read cell by cell, larger ones from a column index
-BIG_CAP = 300  # occupied cells copied from a range larger than EXPAND_LIMIT
+INPUT_AREA = 64  # literal inputs are looked for in ranges up to this size
+SUM_AREA = 256  # largest range whose literal sum a feature compares, kept verbatim
+BIG_CAP = 257  # occupied cells copied from a larger range, enough to saturate precedents
+BIG_SCAN = 4 * EXPAND_LIMIT  # positions probed in such a range while looking for them
 PATCH_CAP = 20_000  # range contents stop once a patch holds this many cells
-COPIES = 65  # far copies of each relevant template added, enough to saturate template counts
+COPIES = 65  # cells per relevant template, enough to saturate template counts
+TEMPLATES = 6  # relevant templates searched for far copies, most frequent nearby first
 COPY_SCAN = 512  # formulas parsed per template while looking for copies
 WEIGHTS = {
     "hardcode": 4.0,
@@ -73,8 +80,24 @@ WEIGHTS = {
 _SWAP = {"+": "-", "-": "+", "*": "/", "/": "*"}
 # Numeric arguments that select a column, digit count or position, not an amount.
 _STRUCTURAL = frozenset(
-    {"VLOOKUP", "HLOOKUP", "INDEX", "MATCH", "XLOOKUP", "OFFSET", "CHOOSE", "ROUND",
-     "ROUNDUP", "ROUNDDOWN", "LEFT", "RIGHT", "MID", "TEXT", "DATE", "WEEKDAY"}
+    {
+        "VLOOKUP",
+        "HLOOKUP",
+        "INDEX",
+        "MATCH",
+        "XLOOKUP",
+        "OFFSET",
+        "CHOOSE",
+        "ROUND",
+        "ROUNDUP",
+        "ROUNDDOWN",
+        "LEFT",
+        "RIGHT",
+        "MID",
+        "TEXT",
+        "DATE",
+        "WEEKDAY",
+    }
 )
 _UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _CELLISH = re.compile(r"\$?[A-Za-z]{1,3}\$?\d+")
@@ -141,22 +164,21 @@ class _Book:
 
     def __init__(self, book: dict):
         self.book = book
-        self.formulas: list[Key] = []
-        self.anchors: dict[str, Key] = {}  # one cell per sheet, a non-formula where possible
-        fallback: dict[str, Key] = {}
+        self.formulas: list[Key] = []  # sorted, so choices do not depend on insertion order
+        self.anchors: dict[str, Key] = {}  # first cell of each sheet, a non-formula where possible
+        anchors = self.anchors
         for key, v in book.items():
-            if _is_formula(v):
+            if isinstance(v, str) and v[:1] == "=" and len(v) > 1:
                 self.formulas.append(key)
-                fallback.setdefault(key[0], key)
-            elif key[0] not in self.anchors:
-                self.anchors[key[0]] = key
-        for sheet, key in fallback.items():
-            self.anchors.setdefault(sheet, key)
+            elif (first := anchors.get(key[0])) is None or key < first:
+                anchors[key[0]] = key
+        self.formulas.sort()
+        for key in self.formulas:
+            anchors.setdefault(key[0], key)
         self.sheets: dict[str, str] = {}
         for sheet in self.anchors:
             self.sheets.setdefault(sheet.casefold(), sheet)
         self._parsed: dict[tuple[str, int, int], Parsed | None] = {}
-        self._columns: dict[str, dict[int, tuple[list[int], list[Key]]]] = {}
         self._shapes: dict[str, dict[str, list[Key]]] = {}
 
     def value(self, sheet: str, r: int, c: int) -> object:
@@ -176,49 +198,16 @@ class _Book:
     def resolve(self, host: str, ref: Ref) -> str | None:
         return host if ref.sheet is None else self.sheets.get(ref.sheet.casefold())
 
-    def columns(self, sheet: str) -> dict[int, tuple[list[int], list[Key]]]:
-        """Occupied rows (sorted) and keys per column, built once per sheet when needed."""
-        found = self._columns.get(sheet)
-        if found is None:
-            cells: dict[int, list[tuple[int, Key]]] = defaultdict(list)
-            for key in self.book:
-                if key[0] == sheet and (pos := _split(key[1])) is not None:
-                    cells[pos[1]].append((pos[0], key))
-            found = {}
-            for c, items in cells.items():
-                items.sort()
-                found[c] = ([r for r, _ in items], [k for _, k in items])
-            self._columns[sheet] = found
-        return found
-
-    def copies(self, out: dict, sheet: str, text: str, r: int, c: int) -> None:
-        """Add up to COPIES cells of the sheet whose formula has the template of text at (r, c).
-
-        Candidates share the text with cell references blanked out, so copies
-        filled along rows, columns or in separate blocks are found without
-        parsing the whole sheet.
-        """
-        shapes = self._shapes.get(sheet)
-        if shapes is None:
-            shapes = self._shapes[sheet] = defaultdict(list)
-            for key in self.formulas:
-                if key[0] == sheet:
-                    shapes[_CELLISH.sub("@", self.book[key])].append(key)
-        tpl = parse(text, r, c).template
-        found = 0
-        for key in shapes.get(_CELLISH.sub("@", text), ())[:COPY_SCAN]:
-            if (pos := _split(key[1])) is not None and self.template(sheet, *pos) == tpl:
-                out[key] = self.book[key]
-                found += 1
-                if found >= COPIES:
-                    return
-
     # ------------------------------------------------------------------ sites
 
     def sites(self, rng: random.Random) -> list[_Site]:
-        pool = sorted(self.formulas)
-        picks = rng.sample(pool, min(SAMPLE, len(pool)))
-        found = [s for s in map(self._site, picks) if s is not None]
+        pool = self.formulas
+        found: list[_Site] = []
+        for i, key in enumerate(rng.sample(pool, min(4 * SAMPLE, len(pool)))):
+            if i >= SAMPLE and len(found) >= SITES:
+                break
+            if (site := self._site(key, rng)) is not None:
+                found.append(site)
         chosen: list[_Site] = []
         while found and len(chosen) < SITES:
             seen = {s.parsed.template for s in chosen}
@@ -226,7 +215,7 @@ class _Book:
             chosen.append(found.pop(rng.choices(range(len(found)), weights)[0]))
         return chosen
 
-    def _site(self, key: Key) -> _Site | None:
+    def _site(self, key: Key, rng: random.Random) -> _Site | None:
         sheet, addr = key
         pos = _split(addr)
         if pos is None:
@@ -247,48 +236,84 @@ class _Book:
         }
         vertical = max((True, False), key=lambda v: len(near[v]))
         copies = len(near[vertical])
-        hard: list[Key] = []
-        if copies:
-            hard += [(sheet, _addr(*_step(r, c, vertical, d))) for d in near[vertical]]
-        else:
+        if not copies:
             vertical = None
+        sides = near[vertical] if copies else []
+        rng.shuffle(sides)
+        neighbours = [_step(r, c, vertical, d) for d in sides]
         around = [_step(r, c, v, d) for v in (True, False) for d in (-1, 1)]
-        for test in (_is_formula, _is_number):
-            for q in around:
-                k = (sheet, _addr(*q))
-                if k not in hard and test(self.value(sheet, *q)):
-                    hard.append(k)
+        neighbours += [
+            q for q in around if q not in neighbours and _is_formula(self.value(sheet, *q))
+        ]
+        numbers = [
+            q for q in around if _is_number(self.value(sheet, *q)) and not self._hole(sheet, *q)
+        ]
+        ranked = neighbours[:1] + self._inputs(sheet, r, c, p)[:1] + neighbours[1:] + numbers
+        hard = list(dict.fromkeys((sheet, _addr(*q)) for q in ranked))[:HARD]
         weight = (1.0, 2.0, 3.0)[copies] * (1.0 if p.refs else 0.5)
-        return _Site(key, r, c, p, vertical, hard[:HARD], weight)
+        return _Site(key, r, c, p, vertical, hard, weight)
+
+    def _inputs(self, sheet: str, r: int, c: int, p: Parsed) -> list[tuple[int, int]]:
+        """Literal numbers on the sheet that the formula reads, nearest first."""
+        found = set()
+        for ref in p.refs:
+            if self.resolve(sheet, ref) == sheet and ref.area <= INPUT_AREA:
+                for i in range(ref.r1, ref.r2 + 1):
+                    for j in range(ref.c1, ref.c2 + 1):
+                        if _is_number(self.value(sheet, i, j)) and not self._hole(sheet, i, j):
+                            found.add((i, j))
+        return sorted(found, key=lambda q: (abs(q[0] - r) + abs(q[1] - c), q))
+
+    def _hole(self, sheet: str, r: int, c: int) -> bool:
+        """Between two copies of one formula, so possibly a pasted value rather than an input."""
+        for v in (True, False):
+            before = self.template(sheet, *_step(r, c, v, -1))
+            if before is not None and before == self.template(sheet, *_step(r, c, v, 1)):
+                return True
+        return False
 
     # -------------------------------------------------------------- mutations
 
     def mutants(self, site: _Site, rng: random.Random, avoid: set[str]) -> list[tuple[str, object]]:
-        """Corruptions to try in order. The last one is always a hardcode."""
+        """Corruptions to try in order: one or two kinds, then a hardcode."""
         options = self._options(site)
-        hard = self._hardcode(site, rng)
-        options["hardcode"] = [(1.0, hard)]
+        options["hardcode"] = [(1.0, self._hardcode(site, rng))]
         kinds = [k for k in WEIGHTS if options.get(k)]
-        fresh = [k for k in kinds if k not in avoid] or kinds
-        order = [rng.choices(fresh, [WEIGHTS[k] for k in fresh])[0]]
-        rest = [k for k in kinds if k not in (order[0], "hardcode")]
-        if order[0] != "hardcode":
-            if rest:
-                order.append(rng.choices(rest, [WEIGHTS[k] for k in rest])[0])
-            order.append("hardcode")
-        out = []
-        for kind in order:
-            weights, values = zip(*options[kind])
-            out.append((kind, rng.choices(values, weights)[0]))
-        return out
+        out: list[tuple[str, object]] = []
+        while kinds and len(out) < 2:
+            pool = [k for k in kinds if k not in avoid] or kinds
+            if out:
+                pool = [k for k in pool if k != "hardcode"] or ["hardcode"]
+            kind = rng.choices(pool, [WEIGHTS[k] for k in pool])[0]
+            kinds.remove(kind)
+            value = self._valid(site, options[kind], rng)
+            if value is not None:
+                out.append((kind, value))
+            if kind == "hardcode":
+                return out
+        return out + [("hardcode", options["hardcode"][0][1])]
 
-    def _options(self, site: _Site) -> dict[str, list[tuple[float, str]]]:
+    def _valid(self, site: _Site, options: list[tuple[float, object]], rng: random.Random):
+        """A weighted random option that still parses as a supported, different formula."""
+        # Weighted order without replacement: larger log(u) / weight comes first.
+        order = sorted(options, key=lambda o: math.log(1.0 - rng.random()) / o[0], reverse=True)
+        for _, value in order[:4]:
+            if not callable(value):
+                return value
+            text = value()
+            q = parse(text, site.row, site.col)
+            if q.supported and q.template != site.parsed.template:
+                return text
+        return None
+
+    def _options(self, site: _Site) -> dict[str, list[tuple[float, object]]]:
+        """Single-token rewrites by kind. Each renders its formula text when called."""
         tokens = Tokenizer(site.parsed.text).items
 
         def render(i: int, text: str) -> str:
             return "=" + "".join(text if j == i else t.value for j, t in enumerate(tokens))
 
-        out: dict[str, list[tuple[float, str]]] = defaultdict(list)
+        out: dict[str, list[tuple[float, object]]] = defaultdict(list)
         funcs: list[str] = []
         for i, t in enumerate(tokens):
             if t.type == Token.FUNC:
@@ -297,7 +322,7 @@ class _Book:
                 elif funcs:
                     funcs.pop()
             elif t.type == Token.OP_IN and t.value in _SWAP:
-                out["operator"].append((1.0, render(i, _SWAP[t.value])))
+                out["operator"].append((1.0, partial(render, i, _SWAP[t.value])))
             elif t.type == Token.OPERAND and t.subtype == Token.NUMBER:
                 if funcs and funcs[-1] in _STRUCTURAL:
                     continue
@@ -306,42 +331,47 @@ class _Book:
                 except ValueError:
                     continue
                 for y in (1.0,) if x == 0 else (x * 10, x / 10):
-                    out["constant"].append((1.0, render(i, format(y, ".12g").upper())))
+                    out["constant"].append((1.0, partial(render, i, format(y, ".12g").upper())))
             elif t.type == Token.OPERAND and t.subtype == Token.RANGE:
                 ref, _ = parse_ref(t.value)
                 if ref is not None:
                     for kind, weight, new in self._ref_options(site, ref):
-                        out[kind].append((weight, render(i, new.to_a1())))
-        valid: dict[str, list[tuple[float, str]]] = {}
-        for kind, items in out.items():
-            kept = []
-            for weight, text in items:
-                q = parse(text, site.row, site.col)
-                if q.supported and q.template != site.parsed.template:
-                    kept.append((weight, text))
-            if kept:
-                valid[kind] = kept
-        return valid
+                        out[kind].append((weight, partial(render, i, new.to_a1())))
+        return out
 
     def _ref_options(self, site: _Site, ref: Ref) -> list[tuple[str, float, Ref]]:
         r, c = site.row, site.col
         target = self.resolve(site.key[0], ref)
-        if target is None or (ref.r1 == 1 and ref.r2 == MAX_ROW) or (ref.c1 == 1 and ref.c2 == MAX_COL):
+        if (
+            target is None
+            or (ref.r1 == 1 and ref.r2 == MAX_ROW)
+            or (ref.c1 == 1 and ref.c2 == MAX_COL)
+        ):
             return []
 
         def edit(dr1=0, dc1=0, dr2=0, dc2=0) -> Ref:
-            return Ref(ref.sheet, ref.r1 + dr1, ref.c1 + dc1, ref.r2 + dr2, ref.c2 + dc2, *ref.flags)
+            return Ref(
+                ref.sheet, ref.r1 + dr1, ref.c1 + dc1, ref.r2 + dr2, ref.c2 + dc2, *ref.flags
+            )
 
         moves: list[tuple[str, float, Ref]] = []
         if ref.area == 1:
+            # Off by one row or column, more often onto a filled cell.
             for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 new = edit(dr, dc, dr, dc)
                 filled = self.value(target, new.r1, new.c1) is not None
                 moves.append(("reference", 3.0 if filled else 1.0, new))
         else:
+            # Drop the last or first line, take one more, or slide the whole range.
             for tall in (True, False):
                 if (ref.r2 > ref.r1) if tall else (ref.c2 > ref.c1):
-                    for weight, lo, hi in ((3.0, 0, -1), (2.0, 1, 0), (2.0, 0, 1), (1.0, 1, 1), (1.0, -1, -1)):
+                    for weight, lo, hi in (
+                        (3.0, 0, -1),
+                        (2.0, 1, 0),
+                        (2.0, 0, 1),
+                        (1.0, 1, 1),
+                        (1.0, -1, -1),
+                    ):
                         new = edit(lo, 0, hi, 0) if tall else edit(0, lo, 0, hi)
                         if new.area >= 2:
                             moves.append(("range", weight, new))
@@ -352,23 +382,47 @@ class _Book:
                 k = self._offset(site)
                 if k:
                     if v:
-                        new = Ref(ref.sheet, ref.r1 + k * ref.abs_r1, ref.c1, ref.r2 + k * ref.abs_r2,
-                                  ref.c2, False, ref.abs_c1, False, ref.abs_c2)
+                        new = Ref(
+                            ref.sheet,
+                            ref.r1 + k * ref.abs_r1,
+                            ref.c1,
+                            ref.r2 + k * ref.abs_r2,
+                            ref.c2,
+                            False,
+                            ref.abs_c1,
+                            False,
+                            ref.abs_c2,
+                        )
                     else:
-                        new = Ref(ref.sheet, ref.r1, ref.c1 + k * ref.abs_c1, ref.r2,
-                                  ref.c2 + k * ref.abs_c2, ref.abs_r1, False, ref.abs_r2, False)
+                        new = Ref(
+                            ref.sheet,
+                            ref.r1,
+                            ref.c1 + k * ref.abs_c1,
+                            ref.r2,
+                            ref.c2 + k * ref.abs_c2,
+                            ref.abs_r1,
+                            False,
+                            ref.abs_r2,
+                            False,
+                        )
                     moves.append(("anchor", 1.0, new))
         same = target == site.key[0]
         return [
-            m for m in moves
-            if m[2].r1 <= m[2].r2 and m[2].c1 <= m[2].c2 and m[2].in_bounds()
+            m
+            for m in moves
+            if m[2].r1 <= m[2].r2
+            and m[2].c1 <= m[2].c2
+            and m[2].in_bounds()
             and not (same and m[2].contains(r, c))
         ]
 
     def _offset(self, site: _Site) -> int:
         """Copies of the site's template before it along its axis, up to STRIP."""
         sheet, tpl, k = site.key[0], site.parsed.template, 0
-        while k < STRIP and self.template(sheet, *_step(site.row, site.col, site.vertical, -k - 1)) == tpl:
+        while (
+            k < STRIP
+            and self.template(sheet, *_step(site.row, site.col, site.vertical, -k - 1)) == tpl
+        ):
             k += 1
         return k
 
@@ -386,8 +440,10 @@ class _Book:
         return v if v is not None else rng.randint(1, 1000)
 
     def _literal(self, site: _Site) -> float | None:
-        """Value of a SUM over literal numbers or of one operator between literals."""
+        """Value of a SUM over literal numbers or of one operator between two literals."""
         sheet, items = site.key[0], site.parsed.items
+        if items and items[0].kind == "op" and items[0].value == "u+":
+            items = items[1:]
         if len(items) != 3:
             return None
         if items[0].kind == "func" and items[0].value == "SUM" and items[1].ref is not None:
@@ -441,36 +497,43 @@ class _Book:
         sheet = site.key[0]
         book, out = self.book, {}
 
-        def put(s: str, r: int, c: int) -> None:
+        def put(r: int, c: int, s: str = sheet) -> None:
             if r >= 1 and c >= 1:
                 key = (s, _addr(r, c))
                 v = book.get(key)
                 if v is not None:
                     out[key] = v
 
+        def box(r: int, c: int, half: int, s: str = sheet) -> None:
+            for i in range(r - half, r + half + 1):
+                for j in range(c - half, c + half + 1):
+                    put(i, j, s)
+
         labelled = [(site.row, site.col, texts)]
         for key in site.hard:
             r, c = _split(key[1])
             labelled.append((r, c, [book[key]] if _is_formula(book[key]) else []))
-        for r in range(site.row - BOX, site.row + BOX + 1):
-            for c in range(site.col - BOX, site.col + BOX + 1):
-                put(sheet, r, c)
+        box(site.row, site.col, BOX)
+        # Ranges read by a labelled formula itself (True) or only by a neighbour's copy (False).
         reads: dict[tuple[str, int, int, int, int], bool] = {}
         templates: dict[str, tuple[str, int, int]] = {}  # template -> one text and its cell
+        nearby: Counter[str] = Counter()  # how often each template sits beside a labelled cell
 
-        def read(ref: Ref, halo: bool) -> None:
+        def read(ref: Ref, own: bool) -> None:
             target = self.resolve(sheet, ref)
             if target is not None and ref.in_bounds():
                 k = (target, ref.r1, ref.c1, ref.r2, ref.c2)
-                reads[k] = reads.get(k, False) or halo
+                reads[k] = reads.get(k, False) or own
 
         for r, c, own in labelled:
+            box(r, c, WINDOW)
             for d in range(-STRIP, STRIP + 1):
-                put(sheet, r + d, c)
-                put(sheet, r, c + d)
-            for text in own:
+                put(r + d, c)
+                put(r, c + d)
+            for i, text in enumerate(own):
                 p = parse(text, r, c)
-                templates.setdefault(p.template, (text, r, c))
+                if i == 0:  # corruptions rarely have copies elsewhere, so skip their search
+                    templates.setdefault(p.template, (text, r, c))
                 for ref in p.refs:
                     read(ref, True)
             # Whichever neighbour supplies the expected formula reads these, shifted here.
@@ -480,48 +543,83 @@ class _Book:
                     p = self.parsed(sheet, *q)
                     if p is not None:
                         templates.setdefault(p.template, (p.text, *q))
+                        nearby[p.template] += 1
                         for ref in p.refs:
                             read(ref.shifted(r - q[0], c - q[1]), False)
-        for text, r, c in templates.values():
-            self.copies(out, sheet, text, r, c)
-        for (s, r1, c1, r2, c2), halo in reads.items():
+        for (s, r1, c1, r2, c2), own in reads.items():
             if len(out) > PATCH_CAP:
                 break
-            self._contents(out, s, r1, c1, r2, c2)
-            if halo and s == sheet and r2 < MAX_ROW and c2 < MAX_COL:
-                for r, c in ((r1, c1), (r2, c2)):
-                    for i in range(r - HALO, r + HALO + 1):
-                        for j in range(c - HALO, c + HALO + 1):
-                            put(s, i, j)
+            # Larger ranges matter to a neighbour's copy only through their profile, which
+            # features skip above EXPAND_LIMIT, so only labelled formulas need their cells.
+            if own or (r2 - r1 + 1) * (c2 - c1 + 1) <= EXPAND_LIMIT:
+                self._contents(out, s, r1, c1, r2, c2)
+            if own and s == sheet and r2 < MAX_ROW and c2 < MAX_COL:
+                box(r1, c1, HALO)
+                box(r2, c2, HALO)
+        # Template counts cover the whole sheet, so add far copies the patch lacks.
+        have = Counter(
+            self.template(sheet, *pos)
+            for (s, a), v in out.items()
+            if s == sheet and _is_formula(v) and (pos := _split(a)) is not None
+        )
+        ranked = [t for t in templates if t not in nearby] + [t for t, _ in nearby.most_common()]
+        for tpl in ranked[:TEMPLATES]:
+            if have[tpl] < COPIES:
+                self._copies(out, sheet, *templates[tpl], COPIES - have[tpl])
         for key in self.anchors.values():
             out.setdefault(key, book[key])
         return out
 
     def _contents(self, out: dict, sheet: str, r1: int, c1: int, r2: int, c2: int) -> None:
+        """Occupied cells of a range: all of them up to EXPAND_LIMIT cells, else the first BIG_CAP.
+
+        In ranges above SUM_AREA cells, formulas not already in the patch become
+        the number 0. They still count as occupied, non-text precedents, but add
+        no parsing, holes or dependency edges to the patch.
+        """
         area = (r2 - r1 + 1) * (c2 - c1 + 1)
-        if area <= SCAN:
-            for r in range(r1, r2 + 1):
-                for c in range(c1, c2 + 1):
-                    v = self.book.get(key := (sheet, _addr(r, c)))
-                    if v is not None:
+        cap, budget = (area, area) if area <= EXPAND_LIMIT else (BIG_CAP, BIG_SCAN)
+        standin = area > SUM_AREA
+        book = self.book
+        for r in range(r1, r2 + 1):
+            for c in range(c1, c2 + 1):
+                v = book.get(key := (sheet, _addr(r, c)))
+                if v is not None:
+                    if not standin:
                         out[key] = v
-            return
-        cap = area if area <= EXPAND_LIMIT else BIG_CAP
-        cols = self.columns(sheet)
-        n = 0
-        for c in sorted(cols) if c2 - c1 >= len(cols) else range(c1, c2 + 1):
-            if c < c1 or c > c2 or c not in cols:
-                continue
-            rows, keys = cols[c]
-            for key in keys[bisect_left(rows, r1) : bisect_right(rows, r2)]:
-                out[key] = self.book[key]
-                n += 1
-                if n >= cap:
+                    elif key not in out:
+                        out[key] = 0 if _is_formula(v) else v
+                    cap -= 1
+                budget -= 1
+                if cap <= 0 or budget <= 0:
                     return
+
+    def _copies(self, out: dict, sheet: str, text: str, r: int, c: int, need: int) -> None:
+        """Add up to ``need`` cells of the sheet whose formula has the template of text at (r, c).
+
+        Candidates share the text with cell references blanked out, so copies
+        filled along rows, columns or in separate blocks are found without
+        parsing the whole sheet.
+        """
+        shapes = self._shapes.get(sheet)
+        if shapes is None:
+            shapes = self._shapes[sheet] = defaultdict(list)
+            for key in self.formulas:
+                if key[0] == sheet:
+                    shapes[_CELLISH.sub("@", self.book[key])].append(key)
+        tpl = parse(text, r, c).template
+        for key in shapes.get(_CELLISH.sub("@", text), ())[:COPY_SCAN]:
+            # Cells absent from the patch or held there by a stand-in zero.
+            if not _is_formula(out.get(key)) and (pos := _split(key[1])) is not None:
+                if self.template(sheet, *pos) == tpl:
+                    out[key] = self.book[key]
+                    need -= 1
+                    if need <= 0:
+                        return
 
 
 def examples(book: dict, seed: int) -> list[Example]:
-    """Corrupted cells (target 1) with their originals and neighbours as controls (target 0).
+    """Corrupted cells (target 1) with their originals and nearby cells as controls (target 0).
 
     Deterministic for a given book and seed. Never modifies ``book``.
     """
@@ -541,7 +639,9 @@ def examples(book: dict, seed: int) -> list[Example]:
             base = dict(book)
             control = originals.get(site.key)
         else:
-            base = index.patch(site, [site.parsed.text, *(v for _, v in tries if isinstance(v, str))])
+            base = index.patch(
+                site, [site.parsed.text, *(v for _, v in tries if isinstance(v, str))]
+            )
             control = extract(base, keys={site.key}, extended=True).get(site.key)
         if control is None or not control.supported:
             continue

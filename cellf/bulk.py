@@ -146,6 +146,23 @@ def _walk(source: Path):
                 yield path.relative_to(source).as_posix(), path
 
 
+def training_sources(files):
+    """Keep EUSES out of pretraining and prefer original FUSE files over resaves."""
+    original = {p.stem.casefold() for rel, p in files if rel.startswith("fuse/")}
+    kept, skipped = [], Counter()
+    for rel, p in files:
+        if rel.startswith("euses/"):
+            skipped["reserved_euses"] += 1
+        elif (
+            rel.startswith("sheetpedia/fuse/")
+            and p.stem.casefold().removeprefix("fuse_") in original
+        ):
+            skipped["shared_fuse_id"] += 1
+        else:
+            kept.append((rel, p))
+    return kept, dict(skipped)
+
+
 def _sha(path: Path) -> tuple[str, bytes]:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -189,6 +206,7 @@ def run(
     heap_mb: int = 2048,
     retry_failed: bool = False,
     progress: bool = True,
+    training_only: bool = False,
 ) -> dict:
     source, out = Path(source), Path(out)
     if not source.is_dir():
@@ -208,6 +226,9 @@ def run(
     log_path = out / "files.jsonl"
     done = _read_log(log_path)
     files = list(_walk(source))
+    excluded = {}
+    if training_only:
+        files, excluded = training_sources(files)
     current = {rel for rel, _ in files}
     by_sha: dict[str, dict] = {}  # raw hash -> finished entry of its first file
     waiting: dict[str, list[dict]] = defaultdict(list)  # raw hash -> files awaiting a decode
@@ -295,10 +316,10 @@ def run(
     finally:
         log.close()
     report(force=True)
-    return _finish(out, {s: e for s, e in done.items() if s in current}, processed)
+    return _finish(out, {s: e for s, e in done.items() if s in current}, processed, excluded)
 
 
-def _finish(out: Path, entries: dict[str, dict], processed: Counter) -> dict:
+def _finish(out: Path, entries: dict[str, dict], processed: Counter, excluded: dict) -> dict:
     _write_atomic(out / "files.jsonl", (json.dumps(entries[s]) for s in sorted(entries)))
     books: dict[str, dict] = {}
     for s in sorted(entries):
@@ -318,6 +339,7 @@ def _finish(out: Path, entries: dict[str, dict], processed: Counter) -> dict:
     layouts = Counter(r["layout"] for r in rows)
     summary = {
         "files": len(entries),
+        "source_exclusions": excluded,
         "status": dict(sorted(status.items())),
         "raw_duplicates": raw_dups,
         "content_duplicates": status["ok"] - ok_dups - len(rows),
@@ -345,6 +367,9 @@ def main(argv=None):
     p.add_argument("--heap-mb", type=int, default=2048, help="Node heap limit per worker")
     p.add_argument("--retry-failed", action="store_true", help="redo error/timeout/crash files")
     p.add_argument("--quiet", action="store_true")
+    p.add_argument(
+        "--training-sources", action="store_true", help="exclude EUSES and overlapping FUSE IDs"
+    )
     a = p.parse_args(argv)
     summary = run(
         a.source,
@@ -357,6 +382,7 @@ def main(argv=None):
         heap_mb=a.heap_mb,
         retry_failed=a.retry_failed,
         progress=not a.quiet,
+        training_only=a.training_sources,
     )
     print(json.dumps(summary, indent=2))
 

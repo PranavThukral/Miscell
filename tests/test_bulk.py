@@ -33,6 +33,19 @@ def save(path, cells, creator="a", sheet="Data"):
 LEDGER = {"A1": "Qty", "A2": 3, "A3": 4.5, "B2": "=A2*2", "B3": "=A3*2", "B4": "=SUM(B2:B3)"}
 
 
+def test_training_sources_reserve_euses_and_dedup_original_ids():
+    paths = [
+        "sheetpedia/fuse/fuse_123.xlsx",
+        "fuse/12/123.xls",
+        "enron/123.xlsx",
+        "euses/financial/budget.xls",
+        "sheetpedia/fuse/fuse_abc.xlsx",
+    ]
+    kept, excluded = bulk.training_sources([(name, Path(name)) for name in paths])
+    assert [r for r, _ in kept] == [paths[1], paths[2], paths[4]]
+    assert excluded == {"shared_fuse_id": 1, "reserved_euses": 1}
+
+
 @pytest.fixture
 def corpus(tmp_path):
     src = tmp_path / "source"
