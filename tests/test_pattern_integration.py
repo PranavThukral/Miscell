@@ -78,6 +78,26 @@ def test_arithmetic_subset_agrees_with_desktop_excel_examples():
     ]
 
 
+def test_repeated_results_bound_search_and_reuse_pass_through_check():
+    book = {("S", "A1"): 100, ("S", "B1"): 23}
+    for r in range(1, 301):
+        book["S", f"C{r}"] = "=$A$1+$B$1"
+        book["S", f"D{r}"] = 123
+    ix = numeric_patterns._Index(book)
+    results = numeric_patterns._Results(ix)
+    nearby = ("S", 150, 3)
+    matches = results.find(123, ("S", 150, 4))
+    assert len(matches) <= 64 and nearby in matches
+    assert not results.passes(nearby)
+    budget = ix.ev.budget
+    assert not results.passes(nearby)
+    assert ix.ev.budget == budget
+    key = ("S", "D150")
+    single = numeric_patterns.signals(book, [key])[key]
+    assert single == numeric_patterns.signals(dict(reversed(book.items())), book)[key]
+    assert any("C150" in note for note in single[1])
+
+
 @pytest.mark.skipif(os.environ.get("CELLF_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_pattern_template_updates_new_weights(tmp_path):
     schema = augmented.names(augmented.PATTERNS)

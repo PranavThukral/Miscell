@@ -615,8 +615,11 @@ RESULT_DIGITS = 3  # significant digits a number needs before a match means anyt
 class _Results:
     """Computed formula values, searchable at any number of decimals."""
 
+    MAX_MATCHES = 64
+
     def __init__(self, ix: _Index):
         self.ix = ix
+        self.pass_through = {}
         self.values: list[tuple[float, tuple[str, int, int]]] = []
         for node, p in ix.parsed.items():
             y = ix.ev.memo.get(node)
@@ -626,17 +629,32 @@ class _Results:
                 self.values.append((float(y), node))
         self.by: dict[int, dict[float, list]] = {}
 
-    def find(self, x: float) -> list[tuple[str, int, int]]:
-        tol, d = _precision(x)
+    def find(self, x: float, target: tuple[str, int, int]) -> list[tuple[str, int, int]]:
+        _, d = _precision(x)
         table = self.by.get(d)
         if table is None:
             table = self.by[d] = defaultdict(list)
             for y, node in self.values:
                 table[round(y, d)].append(node)
-        return [n for n in table.get(round(x, d), ()) if _agrees(x, self.ix.ev.memo[n])]
+            for matches in table.values():
+                if len(matches) > self.MAX_MATCHES:
+                    matches.sort()
+        matches = table.get(round(x, d), ())
+        if len(matches) > self.MAX_MATCHES:
+            # A common result can occur thousands of times. Search a bounded window
+            # around the target's sheet and row instead of rescanning every copy.
+            pos = bisect_left(matches, target)
+            lo = min(max(0, pos - self.MAX_MATCHES // 2), len(matches) - self.MAX_MATCHES)
+            matches = matches[lo : lo + self.MAX_MATCHES]
+        return [n for n in matches if _agrees(x, self.ix.ev.memo[n])]
 
     def passes(self, node: tuple[str, int, int]) -> bool:
         """The formula only passes one of its inputs through (a lone SUM term, MAX, IF)."""
+        if node not in self.pass_through:
+            self.pass_through[node] = self._passes(node)
+        return self.pass_through[node]
+
+    def _passes(self, node: tuple[str, int, int]) -> bool:
         y = self.ix.ev.copied(node, node[1:])
         if y is _Fail:
             return True
@@ -649,7 +667,7 @@ def _formula_result(ix: _Index, out: _Out, node, x: float, results: _Results) ->
         return
     sheet, r, c = node
     found = []
-    for f in results.find(x):
+    for f in results.find(x, node):
         if any(ix.target(f[0], ref) == sheet and ref.contains(r, c) for ref in ix.parsed[f].refs):
             continue  # the formula reads this number
         if not results.passes(f):
