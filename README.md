@@ -8,6 +8,8 @@ From this project's root, install the package with `python -m pip install -e .`.
 
 Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`, then `outputs/demo/model.json`. A fresh checkout uses the bundled 89-input checkpoint. Supply `--model` to pick a specific file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
 
+To try the [101-input research checkpoint](checkpoints/patterns-101/Cellf.xlsx), run `python -m cellf serve --model checkpoints/patterns-101/model.json` from the repository root. On the 14 labeled test books it found 612 of 1,028 errors with 311 unmatched flags. The 89-input version found 498 with 142 unmatched flags. The [measurements](checkpoints/patterns-101/results.json) show the tradeoff. Neither version reached 90% precision and recall.
+
 ## Train from scratch
 
 Use Python 3.11 or newer, PowerShell and desktop Excel on Windows. Run each training command with a fresh output directory. The first training command builds the synthetic baseline. Only the public benchmark also needs Node.js. It uses the baseline to measure the effect of the changes.
@@ -110,6 +112,23 @@ python -m cellf.continue_training --out outputs/scale/replay --replay-books 2048
 ```
 
 The replay experiment used 1,980 pairs from 2,048 books. It skipped 66 indistinguishable pairs and two unscorable cases. The best of eight Excel rounds found only 65 of 441 validation labels. It was rejected before test scoring.
+
+## Compare training strategies
+
+Use fresh output directories. Both searches start from the same 89-input checkpoint and use only training and validation groups. Each accepted round stores the examples, weights, workbook and parity check. `search.json` records the strategies that failed. If no strategy qualifies there is no new model to pass to the selector.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+python -m cellf.improve --source outputs/scale/context-final --out outputs/scale/improve89
+python -m cellf.improve --source outputs/scale/context-final --extended patterns --out outputs/scale/patterns101
+python -m tools.replay_improvement outputs/scale/improve89 outputs/scale/patterns101
+python -m tools.select_checkpoint outputs/scale/improve89 outputs/scale/patterns101 --out outputs/scale/selection
+python -m cellf.challenge --cache outputs/scale/cache --run outputs/scale/selection --baseline outputs/scale/context-final/model.json --exclude outputs/scale/context-final/challenge.json --count 500 --workers 6
+```
+
+The selector checks the frozen validation scores and workbook weights before applying the [decision rule](tools/select_checkpoint.py). It scores only the winner on the labeled test set. The pattern experiment uses static arithmetic on a limited set of formulas and does not open imported workbooks in Excel.
+
+The replay command uses the original training cache, fixed development split and parent checkpoint. It rebuilds each accepted round's rows, replays the updates in NumPy and checks the saved weights and validation counts. It does not rerun the entire search. The last command excludes the earlier 500 challenge layouts. It requires the earlier challenge report and a selected model.
 
 ## Synthetic training and evaluation
 

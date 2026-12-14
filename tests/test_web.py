@@ -141,6 +141,7 @@ def test_sample_matches_cli_demo_output():
     [
         (Path("outputs/real/model.json"), {"E14", "G11", "D9"}),
         (engine.ASSETS / "context-model.json", {"G11", "D9"}),
+        (Path("checkpoints/patterns-101/model.json"), {"G11", "D9"}),
     ],
 )
 def test_real_browser_review(tmp_path, model, expected):

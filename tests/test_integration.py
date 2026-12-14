@@ -1,5 +1,6 @@
 import json
 import os
+from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -16,15 +17,23 @@ from cellf.xlsx import highlight, read_book
 CAMPUS = engine.ASSETS / "Campus.xlsx"
 
 
-def test_presentation_workbook_matches_exported_checkpoint():
+@pytest.mark.parametrize("name,width", [("context-89", 89), ("patterns-101", 101)])
+def test_presentation_workbook_matches_exported_checkpoint(name, width):
     from cellf.pipeline import load_auditor
 
     root = Path(__file__).resolve().parents[1]
-    folder = root / "checkpoints/context-89"
+    folder = root / "checkpoints" / name
     record = json.loads((folder / "results.json").read_text())
     net, cut, _ = load_auditor(root / record["model"])
     assert cut == record["threshold"]
-    saved, _, _ = engine._read_excel(root / record["workbook"], 89, 32, 32, 1)
+    if name == "patterns-101":
+        for key, path in (
+            ("model", root / record["model"]),
+            ("parent", engine.ASSETS / "context-model.json"),
+        ):
+            digest = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            assert digest == record[f"{key}_sha256_lf"]
+    saved, _, _ = engine._read_excel(root / record["workbook"], width, 32, 32, 1)
     np.testing.assert_array_equal(saved.w, net.w)
     np.testing.assert_array_equal(saved.v, net.v)
     assert sum(r["training"]["updates"] for r in record["rounds"]) == record["updates_all_rounds"]
