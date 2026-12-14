@@ -1,4 +1,4 @@
-"""Prototype: evidence that a formula's references do not fit the table around it."""
+"""Compare formula ranges and references against table boundaries and neighboring links."""
 
 from __future__ import annotations
 
@@ -7,25 +7,22 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 
-from cellf.formulas import Parsed, address, parse, split_address
+from cellf.formulas import address, parse, split_address
 
 Book = dict[tuple[str, str], "str | int | float | bool"]
 Key = tuple[str, str]
 
 NAMES: tuple[str, ...] = (
-    "proto_over",
-    "proto_fit",
-    "proto_signed",
-    "proto_over_empty",
-    "proto_over_label",
-    "proto_under_far",
-    "proto_under_near",
-    "proto_h_over",
-    "proto_h_under",
-    "proto_style_fit",
-    "proto_peer_span",
-    "proto_offline_operand",
-    "proto_link_label",
+    "range_vertical_fit",
+    "range_horizontal_fit",
+    "range_empty_edges",
+    "range_label_edges",
+    "range_excluded_far",
+    "range_excluded_near",
+    "range_other_totals_fit",
+    "range_peer_span",
+    "operand_off_line",
+    "linked_label_mismatch",
 )
 _SLOT = {name: i for i, name in enumerate(NAMES)}
 
@@ -34,6 +31,9 @@ AGGREGATES = frozenset(
 )
 LABEL_SPAN = 8
 SPAN_GAP = 2
+MAX_SPAN = 4096
+MAX_PEERS = 32
+MAX_OUTSIDE = 64
 
 
 def _kind(v):
@@ -97,7 +97,12 @@ class _Index:
             return self._lines[key]
         hit = None
         p = self.parsed(s, r, c)
-        if p is not None and p.supported and AGGREGATES.intersection(p.functions) and len(p.refs) == 1:
+        if (
+            p is not None
+            and p.supported
+            and AGGREGATES.intersection(p.functions)
+            and len(p.refs) == 1
+        ):
             ref = p.refs[0]
             if ref.area >= 2 and self.resolve(s, ref) == s:
                 if ref.c1 == ref.c2 == c and not ref.r1 <= r <= ref.r2:
@@ -131,7 +136,7 @@ class _Table:
         a = b = cross
         for step in (-1, 1):
             j, miss = cross, 0
-            while miss <= SPAN_GAP:
+            while miss <= SPAN_GAP and abs(j - cross) < MAX_PEERS:
                 j += step
                 if j < 1:
                     break
@@ -178,9 +183,19 @@ class _Table:
                 return j
         return None
 
+    def style(self, i):
+        """(position, indented) of the row label; None for a heading-like label ending in ':'."""
+        j = self.key(i)
+        if j is None:
+            return None
+        v = self.ix.value(self.s, *self.at(i, j))
+        if isinstance(v, str) and v.rstrip().endswith(":"):
+            return "heading"
+        return j, isinstance(v, str) and v[:1].isspace()
+
 
 def _fit(ix, s, r, c, line):
-    """(over_empty, over_label, under_far, under_near, data) for an aggregate's range."""
+    """(over_empty, over_label, under_far, under_near, outside_style) for an aggregate's range."""
     vertical, lo, hi, before = line
     t = _Table(ix, s, r, c, line)
     me = t.me
@@ -188,21 +203,26 @@ def _fit(ix, s, r, c, line):
     data = [i for i, k in enumerate(inside) if k in ("data", "sub")]
     if not data:
         return None
-    edge_rows = [lo + i for i in range(data[0])] + [lo + i for i in range(data[-1] + 1, len(inside))]
+    edge_rows = [lo + i for i in range(data[0])] + [
+        lo + i for i in range(data[-1] + 1, len(inside))
+    ]
     edges = [t.cls(i) for i in edge_rows]
     over_empty = sum(k in ("empty", "text") for k in edges)
     over_label = sum(k == "label" for k in edges)
-    keys = Counter(t.key(lo + i) for i in data)
-    usual = keys.most_common(1)[0][0] if keys else None
-    over = over_empty + sum(k == "label" and t.key(i) != usual for k, i in zip(edges, edge_rows))
     far, step = (lo, -1) if before else (hi, 1)
     under_far, i = 0, far + step
-    while i >= 1 and t.cls(i) == "data":
+    while i >= 1 and under_far < MAX_OUTSIDE and t.cls(i) == "data":
         under_far += 1
         i += step
     gap = range(hi + 1, me) if before else range(me + 1, lo)
     under_near = sum(t.cls(i) == "data" for i in gap)
-    return over_empty, over_label, under_far, under_near, len(data), over
+    styles = Counter(t.style(lo + i) for i in data if t.style(lo + i) != "heading")
+    common = styles.most_common(1)[0][0] if styles else None
+    over2 = over_empty + sum(
+        k == "label" and (t.style(i) == "heading" or t.style(i) != common)
+        for k, i in zip(edges, edge_rows)
+    )
+    return over_empty, over_label, under_far, under_near, over2
 
 
 class _Out:
@@ -226,60 +246,76 @@ class _Out:
 
 def _totals(ix, out, nodes):
     fits = {}
-    by_sheet = defaultdict(list)
-    for s, cells in ix.cells.items():
-        for (r, c), v in cells.items():
+    counts = Counter()
+    good = Counter()
+    peers = defaultdict(Counter)
+    # Work in a fixed order for selective extraction and full audits alike.
+    budget = 1_000_000
+    for s, cells in sorted(ix.cells.items()):
+        for (r, c), v in sorted(cells.items()):
             if _kind(v) != "f":
                 continue
             line = ix.line(s, r, c)
             if line is None:
                 continue
+            vertical, lo, hi, before = line
+            me = r if vertical else c
+            peers[s, vertical, me, before][lo, hi] += 1
+            span = max(hi, me) - min(lo, me)
+            if span > MAX_SPAN or span > budget:
+                continue
+            budget -= span
             f = _fit(ix, s, r, c, line)
             if f is None:
                 continue
             fits[s, r, c] = f
-            by_sheet[s, line[0]].append((r, c, f))
+            for key in ((s, vertical), (s, vertical, me)):
+                counts[key] += 1
+                good[key] += not sum(f[:4])
+    # At most the two most common ranges are needed to exclude the current cell.
+    common = {k: group.most_common(2) for k, group in peers.items()}
+    sizes = {k: sum(group.values()) for k, group in peers.items()}
     for node in nodes:
         f = fits.get(node)
         if f is None:
             continue
         s, r, c = node
         vertical = ix.line(*node)[0]
-        over_empty, over_label, under_far, under_near, _, over = f
+        over_empty, over_label, under_far, under_near, outside_style = f
         misfit = over_empty + over_label + under_far + under_near
-        if vertical:
-            out.emit(node, "proto_over", _squash(over))
-            if not over and not under_near and not under_far:
-                out.emit(node, "proto_fit", -1.0)
-            out.emit(node, "proto_signed", _squash(over) if over else (-0.5 if not under_near + under_far else 0.0))
-            out.emit(node, "proto_over_empty", _squash(over_empty))
-            out.emit(node, "proto_over_label", _squash(over_label))
-            out.emit(node, "proto_under_far", _squash(under_far))
-            out.emit(node, "proto_under_near", _squash(under_near))
-        else:
-            out.emit(node, "proto_h_over", _squash(over_empty + over_label))
-            out.emit(node, "proto_h_under", _squash(under_far + under_near))
+        # Keep the direction and the four independent counts. A range matching
+        # the data boundaries provides counterevidence, including in horizontal tables.
+        fit = _squash(outside_style) if outside_style else (-0.5 if not misfit else 0.0)
+        out.emit(node, "range_vertical_fit" if vertical else "range_horizontal_fit", fit)
+        out.emit(node, "range_empty_edges", _squash(over_empty))
+        out.emit(node, "range_label_edges", _squash(over_label))
+        out.emit(node, "range_excluded_far", _squash(under_far))
+        out.emit(node, "range_excluded_near", _squash(under_near))
         if misfit:
             me = r if vertical else c
-            others = [
-                g for rr, cc, g in by_sheet[s, vertical] if (rr if vertical else cc) != me
-            ]
-            good = sum(not sum(g[:4]) for g in others)
-            out.emit(node, "proto_style_fit", good / (len(others) + 1))
+            others = counts[s, vertical] - counts[s, vertical, me]
+            matches = good[s, vertical] - good[s, vertical, me]
+            out.emit(node, "range_other_totals_fit", matches / (others + 1))
+            extra = over_empty + over_label
+            missing = under_far + under_near
+            out.notes[node]["range"] = (
+                f"{address(r, c)} range has {extra} edge positions without data "
+                f"and leaves {missing} nearby data positions outside"
+            )
         # peers on the same total line, anywhere along it
-        vertical_, lo, hi, before = ix.line(*node)
-        me, cross = (r, c) if vertical else (c, r)
-        spans = Counter()
-        for (rr, cc) in ix.cells[s]:
-            if (rr if vertical else cc) != me or (cc if vertical else rr) == cross:
-                continue
-            other = ix.line(s, rr, cc)
-            if other and other[0] == vertical and other[3] == before:
-                spans[other[1] - me, other[2] - me] += 1
-        if spans:
-            span, n = spans.most_common(1)[0]
-            if span != (lo - me, hi - me) and n >= 2:
-                out.emit(node, "proto_peer_span", n / (sum(spans.values()) + 1))
+        _, lo, hi, before = ix.line(*node)
+        key = (s, vertical, r if vertical else c, before)
+        span, n = max(
+            ((span, count - (span == (lo, hi))) for span, count in common[key]),
+            key=lambda pair: pair[1],
+        )
+        if span != (lo, hi) and n >= 2:
+            out.emit(
+                node,
+                "range_peer_span",
+                n / sizes[key],
+                f"{n} nearby totals cover a different range along the same axis",
+            )
 
 
 def _offline(ix, out, nodes):
@@ -302,7 +338,12 @@ def _offline(ix, out, nodes):
             if n == len(refs) - 1 and n >= 2:
                 odd = next(x for x in refs if (x.c1 if axis == 0 else x.r1) != line)
                 if abs((odd.c1 if axis == 0 else odd.r1) - line) <= 3:
-                    out.emit(node, "proto_offline_operand", _squash(n, 2))
+                    out.emit(
+                        node,
+                        "operand_off_line",
+                        _squash(n, 2),
+                        f"{address(odd.r1, odd.c1)} is out of line with {n} other inputs",
+                    )
 
 
 def _label(ix, s, r, c, vertical=False):
@@ -340,7 +381,12 @@ def _links(ix, out, nodes):
         agree = sum(ok for _, ok in items)
         for node, ok in items:
             if not ok and node in out.values and agree >= 2:
-                out.emit(node, "proto_link_label", agree / (len(items) + 1))
+                out.emit(
+                    node,
+                    "linked_label_mismatch",
+                    agree / (len(items) + 1),
+                    f"This link changes row label while {agree} links to {t} keep it",
+                )
 
 
 def signals(book: Book, keys: Iterable[Key]):
@@ -365,6 +411,6 @@ def signals(book: Book, keys: Iterable[Key]):
         row = out.values[node]
         if any(row):
             notes = out.notes.get(node, {})
-            item = (tuple(row), tuple(notes[n] for n in NAMES if n in notes))
+            item = (tuple(row), tuple(notes.values()))
             result.update(dict.fromkeys(same, item))
     return result

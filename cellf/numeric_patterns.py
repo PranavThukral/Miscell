@@ -1,11 +1,12 @@
 """Numeric evidence from computing formulas and from how literal numbers were made.
 
-Draft under development.
+Uses a bounded arithmetic subset and skips unsupported calculations.
 """
 
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Iterable
 
@@ -174,11 +175,6 @@ def _call(name: str, args: list) -> float:
         if name == "AVERAGE":
             return math.fsum(xs) / len(xs)
         return min(xs) if name == "MIN" else max(xs)
-    if name == "SUBTOTAL" and args and not isinstance(args[0], list):
-        inner = _SUBTOTAL.get(int(_scalar(args[0])) % 100)
-        if inner is None:
-            raise _Fail
-        return _call(inner, args[1:])
     if any(isinstance(a, list) for a in args):
         raise _Fail
     xs = [_scalar(a) for a in args]
@@ -189,7 +185,7 @@ def _call(name: str, args: list) -> float:
         return _round(xs[0], xs[1], {"ROUND": "half", "ROUNDUP": "up", "ROUNDDOWN": "down"}[name])
     if name == "INT" and n == 1:
         return float(math.floor(xs[0]))
-    if name == "TRUNC" and n in (1, 2) and abs(xs[-1]) <= 12:
+    if name == "TRUNC" and (n == 1 or (n == 2 and abs(xs[1]) <= 12)):
         return _round(xs[0], xs[1] if n == 2 else 0, "down")
     if name == "SQRT" and n == 1 and xs[0] >= 0:
         return math.sqrt(xs[0])
@@ -235,7 +231,7 @@ class _Eval:
             p = parse(self.cells[sheet][r, c], r, c)
             try:
                 hit = _tree(p.items) if p.supported else None
-            except (_Fail, IndexError):
+            except (_Fail, IndexError, RecursionError):
                 hit = None
             self.trees[node] = hit
         return hit
@@ -265,7 +261,7 @@ class _Eval:
             out = self.run(t, sheet, 0, 0) if t is not None else None
             if t is None or isinstance(out, list):
                 raise _Fail
-        except (_Fail, ArithmeticError, ValueError):
+        except (_Fail, ArithmeticError, ValueError, RecursionError):
             if self.cut:
                 del self.memo[node]
             raise _Fail from None
@@ -291,23 +287,37 @@ class _Eval:
         self.reads = []
         try:
             out = self.run(t, rep[0], at[0] - rep[1], at[1] - rep[2])
-        except (_Fail, ArithmeticError, ValueError):
+        except (_Fail, ArithmeticError, ValueError, RecursionError):
             return _Fail
         return _Fail if isinstance(out, list) else out
 
-    def area(self, host: str, ref: Ref) -> list:
+    def area(self, host: str, ref: Ref, *, subtotal=False) -> list:
         sheet = self.sheet(host, ref)
         if not ref.in_bounds():
             raise _Fail
-        if ref.area <= self.AREA:
-            return [
-                self.cell(sheet, r, c)
-                for r in range(ref.r1, ref.r2 + 1)
-                for c in range(ref.c1, ref.c2 + 1)
-            ]
         cells = self.cells.get(sheet, {})
-        self.budget -= len(cells)
-        return [self.cell(sheet, r, c) for (r, c) in sorted(cells) if ref.contains(r, c)]
+        if ref.area <= self.AREA:
+            positions = (
+                (r, c) for r in range(ref.r1, ref.r2 + 1) for c in range(ref.c1, ref.c2 + 1)
+            )
+        else:
+            self.budget -= len(cells)
+            if self.budget < 0:
+                self.cut = True
+                raise _Fail
+            positions = ((r, c) for r, c in sorted(cells) if ref.contains(r, c))
+        result = []
+        for r, c in positions:
+            if subtotal:
+                v = cells.get((r, c))
+                if (
+                    isinstance(v, str)
+                    and v.startswith("=")
+                    and "SUBTOTAL" in parse(v, r, c).functions
+                ):
+                    continue
+            result.append(self.cell(sheet, r, c))
+        return result
 
     def run(self, t: tuple, host: str, dr: int, dc: int) -> object:
         """Evaluate a tree as if its formula were copied by (dr, dc)."""
@@ -352,6 +362,15 @@ class _Eval:
             return _power(x, y)
         if kind == "call":
             name, args = t[1], t[2]
+            if name == "SUBTOTAL" and len(args) >= 2:
+                # The static workbook view cannot distinguish manually hidden rows.
+                inner = _SUBTOTAL.get(_scalar(self.run(args[0], host, dr, dc)))
+                if inner is None or any(a[0] != "ref" for a in args[1:]):
+                    raise _Fail
+                ranges = [self.area(host, a[1].shifted(dr, dc), subtotal=True) for a in args[1:]]
+                if self.depth == 0 and self.reads is not None:
+                    self.reads.extend(v for area in ranges for v in area)
+                return _call(inner, ranges)
             if name == "IF" and 2 <= len(args) <= 3:
                 test = self.run(args[0], host, dr, dc)
                 if isinstance(test, (list, str)):
@@ -403,14 +422,20 @@ class _Index:
                 self.fold.setdefault(sheet.casefold(), sheet)
             cells[split_address(addr.upper())] = v
         self.parsed: dict[tuple[str, int, int], Parsed] = {}
+        # (sheet, column) -> sorted rows and (sheet, row) -> sorted columns
         self.in_col: dict[tuple[str, int], list[int]] = defaultdict(list)
         self.in_row: dict[tuple[str, int], list[int]] = defaultdict(list)
+        self.num_col: dict[tuple[str, int], list[int]] = defaultdict(list)
+        self.num_row: dict[tuple[str, int], list[int]] = defaultdict(list)
         for sheet, cells in self.cells.items():
             for (r, c), v in sorted(cells.items()):
                 if isinstance(v, str) and v.startswith("="):
                     self.parsed[sheet, r, c] = parse(v, r, c)
                     self.in_col[sheet, c].append(r)
                     self.in_row[sheet, r].append(c)
+                elif _num(v) and not isinstance(v, bool):
+                    self.num_col[sheet, c].append(r)
+                    self.num_row[sheet, r].append(c)
         self.ev = _Eval(self.cells, self.fold)
         # Top to bottom, so running chains rarely nest deeply.
         for node in sorted(self.parsed):
@@ -448,8 +473,10 @@ class _Out:
 
 # --- a fixed number equals a formula from its row or column computed here ---------------------
 
-LINE_REACH = 48  # nearest formulas on each line considered
 LINE_SHAPES = 3  # most common formula shapes tried per line
+LINE_NUMBERS = 256  # fixed numbers per line and shape, nearest to its formulas first
+LINE_PEERS = 2  # exact matches elsewhere on the line before a rounded match counts
+ROUNDED_WEIGHT = 0.5  # a rounded match is weaker evidence than an exact one
 
 
 def _copy_only(p: Parsed) -> bool:
@@ -474,53 +501,110 @@ def _copy_only(p: Parsed) -> bool:
     )
 
 
-def _line_formula(ix: _Index, out: _Out, node: tuple[str, int, int], x: float) -> None:
-    sheet, r, c = node
-    if x == 0:
-        return  # zeros match too many formulas by accident
-    best = None
-    for vertical in (True, False):
-        line = ix.in_col.get((sheet, c), ()) if vertical else ix.in_row.get((sheet, r), ())
-        here = r if vertical else c
+class _Lines:
+    """The common formulas of each row and column computed at that line's fixed numbers."""
+
+    def __init__(self, ix: _Index):
+        self.ix = ix
+        self.memo: dict[tuple[str, bool, int], dict] = {}
+
+    def at(self, sheet: str, vertical: bool, k: int) -> dict:
+        """(r, c) -> [(copies, rep, exact)] for numbers matching a shape; "#" -> exact counts."""
+        key = (sheet, vertical, k)
+        hit = self.memo.get(key)
+        if hit is None:
+            hit = self.memo[key] = self._compute(sheet, vertical, k)
+        return hit
+
+    def _compute(self, sheet: str, vertical: bool, k: int) -> dict:
+        ix = self.ix
+        line = ix.in_col.get((sheet, k), ()) if vertical else ix.in_row.get((sheet, k), ())
+        numbers = ix.num_col.get((sheet, k), ()) if vertical else ix.num_row.get((sheet, k), ())
+        found: dict = defaultdict(list)
+        exact: dict = {}
+        if not line or not numbers:
+            return found
         shapes: dict[str, list] = defaultdict(list)
-        for q in sorted(line, key=lambda q: abs(q - here))[:LINE_REACH]:
-            f = (sheet, q, c) if vertical else (sheet, r, q)
-            shapes[ix.parsed[f].template].append(f)
-        for nodes in sorted(shapes.values(), key=len, reverse=True)[:LINE_SHAPES]:
-            rep = nodes[0]
+        for q in line:
+            f = (sheet, q, k) if vertical else (sheet, k, q)
+            shapes[ix.parsed[f].template].append(q)
+        for qs in sorted(shapes.values(), key=len, reverse=True)[:LINE_SHAPES]:
+            rep = (sheet, qs[0], k) if vertical else (sheet, k, qs[0])
             p = ix.parsed[rep]
             if not p.supported or not p.refs or _copy_only(p):
                 continue
-            moved = [ref.shifted(r - rep[1], c - rep[2]) for ref in p.refs]
-            if any(not ref.in_bounds() or (ref.sheet is None and ref.contains(r, c)) for ref in moved):
+
+            def gap(u: int, qs: list = qs) -> int:
+                i = bisect_left(qs, u)
+                return min(abs(u - qs[j]) for j in (i - 1, i) if 0 <= j < len(qs))
+
+            hits = 0
+            for u in sorted(numbers, key=gap)[:LINE_NUMBERS]:
+                r, c = (u, k) if vertical else (k, u)
+                x = ix.number(sheet, r, c)
+                y = self._copy(rep, p, r, c)
+                if y is None or x == 0:
+                    continue
+                tol, _ = _precision(x)
+                if _agrees(x, y):
+                    hits += 1
+                    found[r, c].append((len(qs), rep, True))
+                elif abs(x - y) <= tol + 1e-9 * abs(y):
+                    found[r, c].append((len(qs), rep, False))
+            exact[rep] = hits
+        found["#"] = exact
+        return found
+
+    def _copy(self, rep: tuple[str, int, int], p: Parsed, r: int, c: int) -> float | None:
+        """What the formula at rep computes when copied to (r, c), if that means anything."""
+        ix = self.ix
+        sheet = rep[0]
+        moved = [ref.shifted(r - rep[1], c - rep[2]) for ref in p.refs]
+        if any(not ref.in_bounds() or (ref.sheet is None and ref.contains(r, c)) for ref in moved):
+            return None
+        if any(
+            ref.area == 1 and ix.value(ix.target(sheet, ref), ref.r1, ref.c1) is None
+            for ref in moved
+        ):
+            return None  # a misaligned copy reading blanks
+        y = ix.ev.copied(rep, (r, c))
+        if y is _Fail or not _num(y):
+            return None
+        reads = [float(v) for v in ix.ev.reads if _num(v) and not isinstance(v, bool)]
+        if sum(v != 0 for v in reads) < 2 and not p.numbers:
+            return None
+        if any(v == y for v in reads if v):
+            return None  # passes one input through
+        return float(y)
+
+
+def _line_formula(ix: _Index, out: _Out, node: tuple[str, int, int], x: float, lines: _Lines):
+    sheet, r, c = node
+    if x == 0:
+        return  # zeros match too many formulas by accident
+    for vertical in (True, False):
+        line = lines.at(sheet, vertical, c if vertical else r)
+        where = "column" if vertical else "row"
+        for n, rep, exact in line.get((r, c), ()):
+            text = ix.parsed[rep].text
+            if exact:
+                out.emit(
+                    node,
+                    "numeric_line_formula",
+                    min(1.0, _digits(x) / 3) * (0.5 + 0.5 * _squash(n, 2)),
+                    f"fixed number {x:g} equals {text} from {address(rep[1], rep[2])} copied "
+                    f"here ({n} such formula{'s' if n > 1 else ''} in its {where})",
+                )
                 continue
-            if any(
-                ref.area == 1 and ix.value(ix.target(sheet, ref), ref.r1, ref.c1) is None
-                for ref in moved
-            ):
-                continue  # a misaligned copy reading blanks
-            y = ix.ev.copied(rep, (r, c))
-            if y is _Fail or not _num(y):
-                continue
-            reads = [float(v) for v in ix.ev.reads if _num(v) and not isinstance(v, bool)]
-            if sum(v != 0 for v in reads) < 2 and not p.numbers:
-                continue
-            if any(v == y for v in reads if v):
-                continue  # passes one input through
-            if _agrees(x, y) and (best is None or len(nodes) > best[0]):
-                best = (len(nodes), rep, vertical)
-    if best is None:
-        return
-    n, rep, vertical = best
-    weight = min(1.0, _digits(x) / 3)
-    out.emit(
-        node,
-        "numeric_line_formula",
-        weight * (0.5 + 0.5 * _squash(n, 2)),
-        f"fixed number {x:g} equals {ix.parsed[rep].text} from {address(rep[1], rep[2])} "
-        f"copied here ({n} such formula{'s' if n > 1 else ''} in its "
-        f"{'column' if vertical else 'row'})",
-    )
+            others = line["#"].get(rep, 0)
+            if others >= LINE_PEERS:
+                out.emit(
+                    node,
+                    "numeric_line_formula",
+                    ROUNDED_WEIGHT * _squash(others, LINE_PEERS),
+                    f"fixed number {x:g} is {text} from {address(rep[1], rep[2])} copied here "
+                    f"and rounded; {others} other fixed numbers in its {where} match it exactly",
+                )
 
 
 # --- a fixed number equals what a formula elsewhere computes --------------------------------
@@ -566,9 +650,7 @@ def _formula_result(ix: _Index, out: _Out, node, x: float, results: _Results) ->
     sheet, r, c = node
     found = []
     for f in results.find(x):
-        if any(
-            ix.target(f[0], ref) == sheet and ref.contains(r, c) for ref in ix.parsed[f].refs
-        ):
+        if any(ix.target(f[0], ref) == sheet and ref.contains(r, c) for ref in ix.parsed[f].refs):
             continue  # the formula reads this number
         if not results.passes(f):
             found.append(f)
@@ -602,10 +684,11 @@ def signals(
     if book:
         ix = _Index(book)
         results = _Results(ix)
+        lines = _Lines(ix)
         for node in sorted(wanted):
             x = ix.number(*node)
             if x is not None:
-                _line_formula(ix, out, node, x)
+                _line_formula(ix, out, node, x, lines)
                 _formula_result(ix, out, node, x, results)
     result = {}
     for node, same in wanted.items():
