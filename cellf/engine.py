@@ -199,7 +199,7 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
         engine="Excel",
         parameters=h * (p + 1) + h + 1,
         examples=len(y),
-        positives=int(sum(y)),
+        positives=int(np.count_nonzero(y)),
         batch_size=n,
         epochs=epochs,
         rate=rate,
