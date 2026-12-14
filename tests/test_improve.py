@@ -203,6 +203,26 @@ def test_optimize_reproduces_each_round_in_excel_and_freezes_validation(tmp_path
         improve.optimize(out, network(), SCHEMA, train, val, replay, {}, specs=specs, seeds=1)
 
 
+@pytest.mark.parametrize("changed", ["x", "y"])
+def test_replay_rejects_changed_training_data_even_if_weights_are_intact(tmp_path, changed):
+    from tools.replay_improvement import replay_round
+
+    train, _, replay = development()
+    start = network()
+    spec = dict(sampler="topneg", noise=0.05, rate=0.02, epochs=2)
+    step = dict(spec=spec, seed=7)
+    x, y, _ = improve.assemble(improve.pool(train, start, replay), spec, 7)
+    archive = tmp_path / "round.npz"
+    np.savez(archive, x=x, y=y)
+    _, log = replay_round(train, start, replay, step, archive)
+    assert log["updates"] > 0
+    rows = dict(x=x, y=y)
+    rows[changed].flat[0] += 1
+    np.savez(archive, **rows)
+    with pytest.raises(ValueError, match="training data"):
+        replay_round(train, start, replay, step, archive)
+
+
 def test_excel_rounds_chain_from_the_previous_excel_checkpoint(tmp_path, monkeypatch):
     train, val, replay = development()
     path, net = [], network()
