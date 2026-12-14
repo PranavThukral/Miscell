@@ -15,8 +15,44 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def training_rows(source, split_sha, excluded):
+def external_exclusions(info, path, excluded):
+    """Exclude whole Enron source plus matching layouts of faulty and corrected versions."""
+    audit = json.loads(path.read_text(encoding="utf-8"))
+    if audit["inputs"]["manifest_sha256"] != info["manifest_sha256"]:
+        raise ValueError("External overlap check is for a different manifest")
+    layouts, files = set(), set()
+    for corpus in ("enron-errors", "info1"):
+        rows = audit[corpus]["rows"]
+        if not rows or not any(row["role"] == "faulty" for row in rows):
+            raise ValueError("Missing external data")
+        layouts.update(row["layout"] for row in rows)
+        files.update(row["raw_match"] for row in rows if row.get("raw_match"))
+    if layouts & set(excluded):
+        raise ValueError("External evaluation and annotated benchmark share a layout")
+    kept = [
+        row
+        for row in info["books"]
+        if row["source"].startswith(("fuse/", "sheetpedia/fuse/", "sheetpedia/excelforum/"))
+        and row["source"] not in files
+        and row["layout"] not in layouts
+    ]
+    return dict(
+        info,
+        books=kept,
+        bulk_books_used=len(kept),
+        target=7000,
+        external_exclusions=dict(
+            leakage_sha256=digest(path),
+            layouts=sorted(layouts),
+            removed=len(info["books"]) - len(kept),
+        ),
+    )
+
+
+def training_rows(source, split_sha, excluded, *, external=None):
     info = json.loads((source / "provenance.json").read_text(encoding="utf-8"))
+    if external is not None:
+        info = external_exclusions(info, external, excluded)
     if info["locked_split_sha256"] != split_sha or not info["reserved_challenge"]:
         raise ValueError("Missing the original layout exclusions")
     if info["code"] != scale._code(bulk.load_book, pairs.examples):
@@ -79,13 +115,15 @@ def training_rows(source, split_sha, excluded):
             x.astype("<f8").tobytes() + y.astype("<f8").tobytes()
         ).hexdigest(),
     )
+    if external is not None:
+        spec["external_exclusions"] = info["external_exclusions"]
     return x, y, spec
 
 
-def run(source, out, research):
+def run(source, out, research, *, external=None):
     _, excluded, split_sha = scale.locked_split(research)
     out.mkdir(parents=True, exist_ok=False)
-    x, y, spec = training_rows(source, split_sha, excluded)
+    x, y, spec = training_rows(source, split_sha, excluded, external=external)
     print(f"{spec['distinct_layouts']} layouts, {len(y)} rows, zero annotated rows", flush=True)
     engine.dump(out / "provenance.json", spec)
     settings = dict(epochs=2, rate=0.075, seed=17)
@@ -117,5 +155,6 @@ if __name__ == "__main__":
     p.add_argument("--source", type=Path, default=Path("outputs/scale/trained"))
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--research", type=Path, default=Path("outputs/research"))
+    p.add_argument("--exclude-external", type=Path, help="external_labels leakage.json")
     args = p.parse_args()
-    run(args.source, args.out, args.research)
+    run(args.source, args.out, args.research, external=args.exclude_external)
