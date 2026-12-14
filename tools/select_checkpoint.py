@@ -56,8 +56,8 @@ def select(books, groups, reference, candidates):
     for folder in [reference, *candidates]:
         model = folder / "model.json"
         sha = _digest(model)
-        frozen = folder / "frozen.json"
-        if frozen.exists() and sha != _read(frozen)["model_sha256"]:
+        frozen = _read(folder / "frozen.json")
+        if sha != frozen["model_sha256"]:
             raise ValueError(f"Frozen weights changed in {folder}")
         verify_workbook(model)
         net, cut, mode = pipeline.load_auditor(model)
@@ -65,6 +65,10 @@ def select(books, groups, reference, candidates):
             batches[mode] = benchmark.prepare(books, groups, extended=mode)
         batch = batches[mode]
         summary = summarize(benchmark.report(batch, benchmark.score(batch, net), cut))
+        if cut != frozen["threshold"] or any(
+            summary.get(k) != v for k, v in frozen["validation"].items()
+        ):
+            raise ValueError(f"Frozen validation did not reproduce in {folder}")
         decision = dict(folder=str(folder), model_sha256=sha, validation=summary)
         if baseline is None:
             baseline = decision
@@ -97,9 +101,12 @@ def run(reference, candidates, research, out):
         print("No improvement. Test scoring skipped.")
         return decision
     folder = Path(chosen["folder"])
+    if _digest(folder / "provenance.json") != _digest(reference / "provenance.json"):
+        raise ValueError("Selected checkpoint used different pretraining data")
+    source = verify_provenance(folder, {"groups": groups}, allow_code_change=True)
     for name in ("model.json", "Cellf.xlsx"):
         shutil.copyfile(folder / name, out / name)
-    shutil.copyfile(reference / "provenance.json", out / "provenance.json")
+    shutil.copyfile(folder / "provenance.json", out / "provenance.json")
     if _digest(out / "model.json") != chosen["model_sha256"]:
         raise ValueError("Candidate changed after selection")
     verify_workbook(out / "model.json")

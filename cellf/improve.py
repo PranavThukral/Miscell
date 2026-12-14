@@ -28,8 +28,7 @@ from .corpus import demo_books
 GOAL = 0.90  # validation precision floor for every operating point
 TYPES = ("formula", "missing")
 SEED = 8900
-SAMPLING = ("hard", "boundary", "topneg", "types", "layouts", "focal")
-REGULARIZERS = ({}, dict(noise=0.05), dict(drop=0.1), dict(replay=1.0))
+REGULARIZERS = ({}, dict(noise=0.05), dict(drop=0.1), dict(replay=1.0), dict(balance=True))
 SCHEDULES = tuple((rate, epochs) for rate in (0.002, 0.005, 0.01, 0.02) for epochs in (2, 4))
 
 
@@ -183,7 +182,18 @@ def _rows(p, picks):
     for i, j in picks:
         idx[i].extend(np.asarray(j, int).tolist())
     keys = sorted(k for k, v in idx.items() if v)
-    return np.vstack([p.x[i][idx[i]] for i in keys]), np.concatenate([p.y[i][idx[i]] for i in keys])
+    return tuple(np.concatenate([a[i][idx[i]] for i in keys]) for a in (p.x, p.y, p.kind))
+
+
+def balance(x, y, kind, rng):
+    """Repeat the rarer label type's positives until both types are equally common."""
+    groups = [np.flatnonzero(kind == k) for k in TYPES]
+    if not all(len(g) for g in groups):
+        return x, y
+    n = max(map(len, groups))
+    extra = np.concatenate([np.resize(rng.permutation(g), n - len(g)) for g in groups])
+    keep = np.concatenate([np.arange(len(y)), extra.astype(int)])
+    return x[keep], y[keep]
 
 
 def regularize(x, y, rng, *, noise=0.0, drop=0.0):
@@ -202,8 +212,10 @@ def regularize(x, y, rng, *, noise=0.0, drop=0.0):
 def assemble(p, spec, seed):
     """One candidate's rows. The same pool, spec and seed always give the same arrays."""
     rng = np.random.default_rng(seed)
-    x, y = _rows(p, SAMPLERS[spec["sampler"]](p, rng))
+    x, y, kind = _rows(p, SAMPLERS[spec["sampler"]](p, rng))
     annotated, positives = len(y), int(y.sum())
+    if spec.get("balance"):
+        x, y = balance(x, y, kind, rng)
     x, y = regularize(x, y, rng, noise=spec.get("noise", 0.0), drop=spec.get("drop", 0.0))
     xs, ys = [x], [y]
     rx, ry = p.replay
@@ -297,7 +309,7 @@ def _brief(o):
 
 
 def search(
-    start, train, val, replay, *, rounds=8, seeds=2, min_gain=2, slack=2, specs=None, seed=SEED
+    start, train, val, replay, *, rounds=8, seeds=3, min_gain=2, slack=2, specs=None, seed=SEED
 ):
     """NumPy only. Returns the accepted path and every validation decision.
 
@@ -426,9 +438,9 @@ def reproduce(start, path, schema, val, folder):
                 validation=excel,
             )
         )
-        engine.dump(name.with_suffix(".json"), net.export(schema, excel["threshold"]))
         if not same or gap > 1e-6:
             raise ArithmeticError(f"Excel round {step['round']} differs from its rehearsal")
+        engine.dump(name.with_suffix(".json"), net.export(schema, excel["threshold"]))
     return net, parity
 
 
@@ -450,11 +462,14 @@ def check_start(old, start, cut, frozen, val):
     """The parent must reproduce its frozen validation result before any search."""
     scores = benchmark.score(val, start)
     width = old.w.shape[1] - 1
-    if width == start.w.shape[1] - 1:
-        if scale._brief(benchmark.report(val, scores, cut)) != frozen["validation"]:
-            raise ValueError("The starting checkpoint no longer reproduces on validation")
-    for b, s in zip(val, scores, strict=True):
-        np.testing.assert_allclose(s, old.forward(b.x[:, :width])[2], atol=1e-12)
+    # Verify the original shape separately. Zero padding can change the last bit of
+    # a dot product, and a validation cell can be exactly on the saved threshold.
+    parent = [old.forward(np.ascontiguousarray(b.x[:, :width]))[2] for b in val]
+    actual = scale._brief(benchmark.report(val, parent, cut))
+    if any(frozen["validation"].get(k) != v for k, v in actual.items()):
+        raise ValueError("The starting checkpoint no longer reproduces on validation")
+    for a, b in zip(scores, parent, strict=True):
+        np.testing.assert_allclose(a, b, atol=1e-12, rtol=0)
     return scores
 
 
@@ -472,8 +487,66 @@ def replay_pool(extended):
     return (np.vstack([sx, dx]), np.concatenate([sy, dy])), details
 
 
-def run(source, out, research, *, extended=None, rounds=8, seeds=2, min_gain=2):
+def optimize(out, start, schema, train, val, replay, meta, *, specs=None, **options):
+    """Search in NumPy, retrain the accepted path in Excel and freeze the validation threshold."""
     begin = perf_counter()
+    scores = benchmark.score(val, start)
+    meta = dict(
+        meta,
+        features=list(schema),
+        goal_precision=GOAL,
+        **options,
+        strategies=specs or grid(),
+        selection=(
+            "highest minimum over seeds of validation hits at >=90% precision; every seed keeps "
+            "formula and missing hits within slack of their best on the path, keeps layouts hit "
+            "and mean layout recall, and gains min_gain hits without its best layout"
+        ),
+    )
+    path, history = search(start, train, val, replay, specs=specs, **options)
+    engine.dump(out / "search.json", dict(meta, start=operating(val, scores), rounds=history))
+    if not path:
+        print("No validation improvement. Nothing was trained in Excel.", flush=True)
+        return dict(improved=False)
+    net, parity = reproduce(start, path, schema, val, out / "rounds")
+    engine.dump(out / "parity.json", parity)
+    final = parity[-1]["validation"]
+    shutil.copyfile(out / "rounds" / f"round-{path[-1]['round']:02}.xlsx", out / "Cellf.xlsx")
+    engine.dump(out / "model.json", net.export(schema, final["threshold"]))
+    net, threshold = engine.Network.load(out / "model.json", schema)
+    validation = benchmark.report(val, benchmark.score(val, net), threshold)
+    if (validation["tp"], validation["fp"]) != (final["tp"], final["fp"]):
+        raise ValueError("Saved model differs from the Excel checkpoint")
+    engine.dump(out / "continuation.json", meta)
+    frozen = dict(
+        model_sha256=hashlib.sha256((out / "model.json").read_bytes()).hexdigest(),
+        parent_sha256=meta.get("parent_sha256"),
+        chosen_round=path[-1]["round"],
+        rounds=[dict(round=s["round"], spec=s["spec"], seed=s["seed"]) for s in path],
+        threshold=threshold,
+        goal=dict(precision=GOAL, recall=0.90),
+        selection="validation recall at >=90% precision with label type and layout guards",
+        validation=scale._brief(validation),
+        start=operating(val, scores),
+        final=final,
+        held_out_threshold=dict(
+            start=held_out(val, scores), final=held_out(val, benchmark.score(val, net))
+        ),
+        seconds=perf_counter() - begin,
+    )
+    if "feature_code" in meta and feature_code(meta["extended"]) != meta["feature_code"]:
+        raise ValueError("The feature code changed during training. Checkpoint not frozen.")
+    engine.dump(out / "frozen.json", frozen)
+    print(
+        f"Validation recall {final['recall']:.3f} at precision {final['precision']:.3f}, "
+        f"from {frozen['start']['recall']:.3f}. Test workbooks were not scored.",
+        flush=True,
+    )
+    return dict(improved=True, frozen=frozen, parity=parity)
+
+
+def run(source, out, research, *, extended=None, rounds=8, seeds=3, min_gain=2, slack=2):
+    """Check the frozen parent and the locked development groups, then optimize."""
     extended = extended or pipeline.load_auditor(source / "model.json")[2]
     schema = names(extended)
     code = feature_code(extended)
@@ -488,77 +561,31 @@ def run(source, out, research, *, extended=None, rounds=8, seeds=2, min_gain=2):
     )
     train = benchmark.prepare(books, split["train"], extended=extended)
     val = benchmark.prepare(books, split["validation"], extended=extended)
-    scores = check_start(old, start, cut, frozen, val)
+    check_start(old, start, cut, frozen, val)
     gaps = {k: diagnostics.collisions(b) for k, b in (("train", train), ("validation", val))}
     engine.dump(out / "diagnostics.json", gaps)
     replay, synthetic = replay_pool(extended)
-    print(f"Searching {len(grid())} strategies x {seeds} seeds per round in NumPy", flush=True)
-    path, history = search(start, train, val, replay, rounds=rounds, seeds=seeds, min_gain=min_gain)
+    if (source / "provenance.json").exists():
+        shutil.copyfile(source / "provenance.json", out / "provenance.json")
     meta = dict(
         parent=str(source),
         parent_sha256=parent,
         extended=extended,
-        features=list(schema),
         locked_split_sha256=split_sha,
         training_groups=split["train"],
         validation_groups=split["validation"],
         feature_code=code,
         synthetic=synthetic,
         replay_rows=len(replay[1]),
-        goal_precision=GOAL,
-        seeds=seeds,
-        min_gain=min_gain,
-        grid=dict(sampling=SAMPLING, regularizers=REGULARIZERS, schedules=SCHEDULES),
-        selection=(
-            "max min-over-seeds validation hits at >=90% precision, keeping formula and missing "
-            "hits, layouts hit and mean layout recall, gaining at least min_gain without the best layout"
-        ),
     )
-    engine.dump(out / "search.json", dict(meta, rounds=history, start=operating(val, scores)))
-    if not path:
-        print("No validation improvement. Nothing was trained in Excel.")
-        return dict(improved=False, rounds=history)
-    net, parity = reproduce(start, path, schema, val, out / "rounds")
+    print(f"Searching {len(grid())} strategies x {seeds} seeds per round in NumPy", flush=True)
+    options = dict(rounds=rounds, seeds=seeds, min_gain=min_gain, slack=slack)
+    result = optimize(out, start, schema, train, val, replay, meta, **options)
     if feature_code(extended) != code:
         raise ValueError(
             "The feature code changed during training. Rerun with a new output folder."
         )
-    final = operating(val, benchmark.score(val, net))
-    shutil.copyfile(out / "rounds" / f"round-{path[-1]['round']:02}.xlsx", out / "Cellf.xlsx")
-    engine.dump(out / "model.json", net.export(schema, final["threshold"]))
-    net, threshold = engine.Network.load(out / "model.json", schema)
-    validation = benchmark.report(val, benchmark.score(val, net), threshold)
-    if (validation["tp"], validation["fp"]) != (final["tp"], final["fp"]):
-        raise ValueError("Saved model differs from the Excel checkpoint")
-    engine.dump(out / "parity.json", parity)
-    if (source / "provenance.json").exists():
-        shutil.copyfile(source / "provenance.json", out / "provenance.json")
-    engine.dump(out / "continuation.json", meta)
-    summary = dict(
-        start=operating(val, scores),
-        final=final,
-        held_out_threshold=dict(
-            start=held_out(val, scores), final=held_out(val, benchmark.score(val, net))
-        ),
-    )
-    frozen = dict(
-        model_sha256=hashlib.sha256((out / "model.json").read_bytes()).hexdigest(),
-        parent_sha256=parent,
-        chosen_round=path[-1]["round"],
-        threshold=threshold,
-        goal=dict(precision=GOAL, recall=0.90),
-        selection="validation recall at >=90% precision with type and layout guards",
-        validation=scale._brief(validation),
-        robustness=summary,
-        seconds=perf_counter() - begin,
-    )
-    engine.dump(out / "frozen.json", frozen)
-    print(
-        f"Validation recall {final['recall']:.3f} at precision {final['precision']:.3f}, "
-        f"from {summary['start']['recall']:.3f}. Test workbooks were not scored.",
-        flush=True,
-    )
-    return dict(improved=True, frozen=frozen, parity=parity)
+    return result
 
 
 def main(argv=None):
@@ -570,20 +597,14 @@ def main(argv=None):
     p.add_argument("--research", type=Path, default=Path("outputs/research"))
     p.add_argument("--extended", choices=(TABLE, PATTERNS), help="defaults to the source schema")
     p.add_argument("--rounds", type=int, default=8)
-    p.add_argument("--seeds", type=int, default=2)
+    p.add_argument("--seeds", type=int, default=3)
     p.add_argument("--min-gain", type=int, default=2)
+    p.add_argument("--slack", type=int, default=2, help="hits a label type may lose")
     a = p.parse_args(argv)
-    if min(a.rounds, a.seeds, a.min_gain) < 1:
-        p.error("rounds, seeds and min-gain must be positive")
-    run(
-        a.source,
-        a.out,
-        a.research,
-        extended=a.extended,
-        rounds=a.rounds,
-        seeds=a.seeds,
-        min_gain=a.min_gain,
-    )
+    if min(a.rounds, a.seeds, a.min_gain) < 1 or a.slack < 0:
+        p.error("rounds, seeds and min-gain must be positive and slack nonnegative")
+    options = dict(rounds=a.rounds, seeds=a.seeds, min_gain=a.min_gain, slack=a.slack)
+    run(a.source, a.out, a.research, extended=a.extended, **options)
 
 
 if __name__ == "__main__":

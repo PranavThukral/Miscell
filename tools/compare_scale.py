@@ -49,39 +49,66 @@ def verify_workbook(model):
             raise ValueError("Workbook and exported model disagree")
 
 
+def _lineage(run, groups, source, *, allow_code_change):
+    """Follow selection copies and warm starts all the way back to the original Excel job."""
+    from cellf import augmented, scale
+
+    seen, changed, replays = set(), set(), []
+    source_hash = hashlib.sha256((run / "provenance.json").read_bytes()).hexdigest()
+    target = None
+    while True:
+        location = run.resolve()
+        if location in seen:
+            raise ValueError("Cyclic checkpoint history")
+        seen.add(location)
+        frozen = json.loads((run / "frozen.json").read_text(encoding="utf-8"))
+        sha = hashlib.sha256((run / "model.json").read_bytes()).hexdigest()
+        if sha != frozen["model_sha256"] or (target is not None and target != sha):
+            raise ValueError("Frozen model hash mismatch")
+        if hashlib.sha256((run / "provenance.json").read_bytes()).hexdigest() != source_hash:
+            raise ValueError("Continued model changed source provenance")
+        if "reference_sha256" in frozen:
+            # The selection directory holds a copy of the chosen model, not another fit.
+            target, run = sha, Path(frozen["folder"])
+            continue
+        if "parent_sha256" not in frozen:
+            train = json.loads((run / "training.json").read_text(encoding="utf-8"))
+            return train, sorted(changed), replays
+        meta = json.loads((run / "continuation.json").read_text(encoding="utf-8"))
+        target = frozen["parent_sha256"]
+        if not target or meta.get("parent_sha256", target) != target:
+            raise ValueError("Continuation names a different parent")
+        if meta["training_groups"] != groups["train"] or (
+            "validation_groups" in meta and meta["validation_groups"] != groups["validation"]
+        ):
+            raise ValueError("Continuation used different development groups")
+        if meta.get("pretraining_provenance_sha256", source_hash) != source_hash:
+            raise ValueError("Original source provenance changed")
+        if (
+            "locked_split_sha256" in meta
+            and meta["locked_split_sha256"] != source["locked_split_sha256"]
+        ):
+            raise ValueError("Continuation used a different locked split")
+        if "feature_code" in meta:
+            modules = augmented.modules(meta.get("extended", augmented.TABLE))
+            current = scale._code(augmented.extract, *(m.signals for m in modules))
+            code = meta["feature_code"]
+            drift = {k for k in code.keys() | current.keys() if current.get(k) != code.get(k)}
+            if drift and not allow_code_change:
+                raise ValueError("The feature extraction code changed since training")
+            changed.update(drift)
+        if meta.get("replay_books"):
+            replay = json.loads((run / "replay.json").read_text(encoding="utf-8"))
+            replays.append((meta["replay_books"], replay))
+        run = Path(meta["parent"])
+
+
 def verify_provenance(run, split, *, allow_code_change=False):
     """Reconcile the published workbook count against the frozen inputs and Excel job."""
-
-    def read(name):
-        return json.loads((run / name).read_text(encoding="utf-8"))
-
-    source = read("provenance.json")
-    changed = []
-    frozen = read("frozen.json")
-    if hashlib.sha256((run / "model.json").read_bytes()).hexdigest() != frozen["model_sha256"]:
-        raise ValueError("Frozen model hash mismatch")
-    if "parent_sha256" in frozen:
-        meta = read("continuation.json")
-        if "feature_code" in meta:
-            from cellf.continue_training import feature_code
-
-            current = feature_code()
-            changed = sorted(k for k, v in meta["feature_code"].items() if current.get(k) != v)
-            if changed and not allow_code_change:
-                raise ValueError("The feature extraction code changed since training")
-        parent = Path(meta["parent"])
-        if (
-            hashlib.sha256((parent / "model.json").read_bytes()).hexdigest()
-            != frozen["parent_sha256"]
-        ):
-            raise ValueError("Starting weights changed")
-        if (parent / "provenance.json").read_bytes() != (run / "provenance.json").read_bytes():
-            raise ValueError("Continued model changed source provenance")
-        if meta["training_groups"] != split["groups"]["train"]:
-            raise ValueError("Continuation used different training groups")
-        train = json.loads((parent / "training.json").read_text(encoding="utf-8"))
-    else:
-        train = read("training.json")
+    source = json.loads((run / "provenance.json").read_text(encoding="utf-8"))
+    train, changed, replays = _lineage(
+        run, split["groups"], source, allow_code_change=allow_code_change
+    )
     manifest = Path(source["manifest"]).read_bytes()
     if hashlib.sha256(manifest).hexdigest() != source["manifest_sha256"]:
         raise ValueError("Training manifest changed")
@@ -95,10 +122,9 @@ def verify_provenance(run, split, *, allow_code_change=False):
         or len(ids) < source["target"]
     ):
         raise ValueError("Workbook count mismatch")
-    if "parent_sha256" in frozen and meta.get("replay_books"):
-        replay = read("replay.json")
+    for n, replay in replays:
         if (
-            replay["selected"] != meta["replay_books"]
+            replay["selected"] != n
             or replay["used"] != len(replay["books"])
             or not set(replay["books"]).issubset(ids)
         ):
