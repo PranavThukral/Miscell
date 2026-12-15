@@ -45,6 +45,26 @@ def test_schema():
     assert of.OPS == ("+", "-", "*", "/")
 
 
+def test_long_instruction_does_not_hide_heading():
+    book = sales_book()
+    book["Sales", "D2"] = "Please use this column to record the difference for each item"
+    assert of.extract(book)["Sales", "D3"].heading == "Change"
+
+
+def test_collection_distinguishes_singletons_pairs_and_reviewable_runs(monkeypatch):
+    from cellf import operator_study
+
+    book = sales_book()
+    book["Sales", "D8"] = "=B8-C8"
+    book["Sales", "D9"] = "=B9-C9"
+    book["Sales", "D12"] = "=B12-C12"
+    monkeypatch.setattr(operator_study.bulk, "load_book", lambda *_: book)
+    result = operator_study._observe((None, {"actual_layout": "cafe"}, "train"))
+    assert result["observations"] == 7
+    assert result["grouped"] == 6
+    assert result["runs"] == 1 and result["run_cells"] == 4
+
+
 def test_eligible_formulas_and_labels():
     book = {
         ("S", "A1"): "=B1+C1",

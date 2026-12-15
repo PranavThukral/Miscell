@@ -42,7 +42,7 @@ _LEXICON = {
         versus check error offset yoy mom qoq wow ebit ebitda unused available headroom
         adjustment adjusted wdv diferencia diferença diferenca différence differenz
         differenza verschil saldo variación variacion variação variacao écart ecart abweichung
-        resto restante restant beneficio lucro bénéfice gewinn utile margen marge""",
+        resto restante restant beneficio lucro bénéfice gewinn utile margen marge neto netto""",
     "ratio": """ratio share proportion fraction average avg mean yield return roi roe roa roce
         efficiency utilization utilisation util conversion index multiple growth coverage
         productivity density intensity achievement attainment completion progress cagr
@@ -69,7 +69,7 @@ _LEXICON = {
         tons tonnes lots case boxes order visit visitor user customer client student pupil
         patient seat session attendee member transaction call ticket sold stock inventory
         ordered shipped produced production output population household bed room night trip
-        load bag bottle carton pallet pack kit set pair dozen roll days cantidad cantidades
+        load bag bottle carton pallet pack kit set pair dozen roll days times cantidad cantidades
         quantidade quantité quantite menge anzahl quantità quantita cant qtde unidades unités
         stück stuck pezzi horas heures stunden dias días jours tage giorni número numero
         aantal""",
@@ -92,7 +92,7 @@ _LEXICON = {
         debited refund return returned rebate writeoff cogs shrinkage waste wastage scrap
         repayment repaid outward outwards drawing drawn dispatched opex salida saída saida
         gasto despesa dépense depense ausgaben uscite egreso pago pagamento paiement zahlung
-        retiro""",
+        retiro depreciación depreciacion depreciação amortización amortizacion""",
     "plan": """budget budgeted bud bgt plan planned target forecast fcst fc estimate
         estimated est expected expectation projected projection goal quota standard std
         allocated allocation allotted limit cap capacity required requirement requested
@@ -187,6 +187,7 @@ _STRING = re.compile(r'"[^"]*"')
 _LEAD = re.compile(r"=\s*[+(\s]*(?:_xlfn\.|_xlws\.)*([A-Za-z][A-Za-z0-9.]*)\s*\(", re.I)
 _CELL = re.compile(r"([A-Za-z]{1,3})([1-9]\d{0,6})")
 _LETTER = re.compile(r"[^\W\d_]|%")
+_WORD = re.compile(r"[^\W\d_]{2,}")
 _TOKEN = re.compile(r"[^\W_]+|[%$£€¥₹]")
 _YEAR = re.compile(r"(?:fy)?((?:19|20)\d\d|\d\d)[a-z]?")
 _DIGITS = re.compile(r"\d+")
@@ -214,7 +215,13 @@ _COL_LIMIT = 64  # furthest label to the left of a cell
 
 @dataclass(frozen=True)
 class Observation:
-    """One eligible formula. ``label`` indexes OPS; ``values`` follows NAMES."""
+    """One eligible formula. ``label`` indexes OPS and ``values`` follows NAMES.
+
+    ``group`` is (sheet, axis, first row, first column) of the run, with axis "col",
+    "row" or "cell" for a formula without copies. ``heading`` is the nearest label above a
+    column run, left of a row run or nearest a single cell. ``operator_at`` indexes the
+    operator in ``formula``.
+    """
 
     values: tuple[float, ...] = field(repr=False)
     label: int
@@ -387,11 +394,14 @@ def _merge(texts) -> tuple[int, frozenset, frozenset, int | None, int | None]:
 
 
 def _label(v: str) -> str | None:
-    """Short text with a letter, a year or a date, with whitespace collapsed."""
+    """Text of at most eight words with a letter, a year or a date, whitespace collapsed.
+
+    Longer text is usually a note or an instruction, so it is not a label.
+    """
     if v.startswith("="):
         return None
     s = " ".join(v.split())
-    if not 0 < len(s) <= 100:
+    if not 0 < len(s) <= 100 or len(_WORD.findall(s)) > 8:
         return None
     if _LETTER.search(s) or _YEAR.fullmatch(s) and len(s) == 4 or _DATE.fullmatch(s.casefold()):
         return s
@@ -714,7 +724,7 @@ def _features(book: _Book, it: _Item, run_values: list[float]) -> tuple[list[flo
         signs = [x or y for x, y in zip(signs, _text(raw).signs)]
     v += [float(x) for x in signs]
 
-    t_bits, t_words, t_content, _, _ = _merge(primary + secondary)
+    t_content = _merge(primary + secondary)[2]
     a_bits, a_words, a_content, a_year, a_sub = _merge(a_named)
     b_bits, b_words, b_content, b_year, b_sub = _merge(b_named)
     union = a_content | b_content
