@@ -9,6 +9,9 @@ $n = [int]$spec.batch
 $p = [int]$spec.width
 $inputCount = [int]$spec.inputs
 $outputCount = [int]$spec.outputs
+# One output row for the sigmoid detector, one per class for a softmax readout.
+$classes = 1
+if ($spec.PSObject.Properties.Name -contains 'classes') { $classes = [int]$spec.classes }
 function Read-Block([IO.BinaryReader]$stream, [int]$rows, [int]$cols) {
     $size = $rows * $cols * 8
     $bytes = $stream.ReadBytes($size)
@@ -35,13 +38,13 @@ try {
     $w = $book.Worksheets.Item('Weights')
     $next = $book.Worksheets.Item('Next')
     $inputWeights = $w.Range('B5').Resize($h,($p+1))
-    $outputWeights = $w.Range('B'+($h+8)).Resize(1,($outputCount+1))
+    $outputWeights = $w.Range('B'+($h+8)).Resize($classes,($outputCount+1))
     $inputNext = $next.Range('B5').Resize($h,($p+1))
-    $outputNext = $next.Range('B'+($h+8)).Resize(1,($outputCount+1))
+    $outputNext = $next.Range('B'+($h+8)).Resize($classes,($outputCount+1))
     $loss = $book.Worksheets.Item('Gradients').Range('B1')
     $stream = [IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $RunDir 'numeric.bin')))
     $inputWeights.Value2 = Read-Block $stream $h ($p+1)
-    $outputWeights.Value2 = Read-Block $stream 1 ($outputCount+1)
+    $outputWeights.Value2 = Read-Block $stream $classes ($outputCount+1)
     $stats.Range('D6').Value2 = [double]$spec.rate
     $chunks = @{}
     for ($i=0; $i -lt $spec.chunks; $i++) {
@@ -49,7 +52,7 @@ try {
     }
     $batch.Value2 = $chunks[0]
     $excel.CalculateFullRebuild()
-    if ($stats.Range('H6').Value2 -ne ($h*($p+1)+$outputCount+1)) {throw 'Template shape mismatch'}
+    if ($stats.Range('H6').Value2 -ne ($h*($p+1)+$classes*($outputCount+1))) {throw 'Template shape mismatch'}
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $updates = 0
     for ($epoch=0; $epoch -lt $spec.epochs; $epoch++) {

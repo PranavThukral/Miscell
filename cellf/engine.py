@@ -85,34 +85,54 @@ def initial(width, h, rng):
     return Network(w, v)
 
 
+def read_block(book, name, row, col, height, width):
+    """Read a finite numeric block from a workbook opened by openpyxl."""
+    vals = list(
+        book[name].iter_rows(
+            min_row=row,
+            min_col=col,
+            max_row=row + height - 1,
+            max_col=col + width - 1,
+            values_only=True,
+        )
+    )
+    data = np.asarray(vals, dtype=float)
+    if data.shape != (height, width) or not np.isfinite(data).all():
+        raise ValueError(f"Invalid Excel values in {name}")
+    return data
+
+
+def controller(work):
+    """Run the batch loop on job.json and numeric.bin. Excel saves work/Cellf.xlsx."""
+    subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-File",
+            str(ASSETS / "train.ps1"),
+            "-RunDir",
+            str(work),
+        ],
+        check=True,
+    )
+
+
 def _read_excel(path, p, h, n, epochs, *, contrast=False):
     book = load_workbook(path, data_only=True, read_only=True)
     try:
-
-        def matrix(name, row, col, height, width):
-            vals = list(
-                book[name].iter_rows(
-                    min_row=row,
-                    min_col=col,
-                    max_row=row + height - 1,
-                    max_col=col + width - 1,
-                    values_only=True,
-                )
-            )
-            data = np.asarray(vals, dtype=float)
-            if data.shape != (height, width) or not np.isfinite(data).all():
-                raise ValueError(f"Invalid Excel values in {name}")
-            return data
-
         if contrast:
             from .contrast import Contrast
 
             cls, outputs = Contrast, 3 * h
         else:
             cls, outputs = Network, h
-        net = cls(matrix("Weights", 5, 2, h, p + 1), matrix("Weights", h + 8, 2, 1, outputs + 1)[0])
-        live = matrix("Gradients", 5, 3, n, 1)[:, 0]
-        history = matrix("Training", 11, 2, epochs, 4)
+        net = cls(
+            read_block(book, "Weights", 5, 2, h, p + 1),
+            read_block(book, "Weights", h + 8, 2, 1, outputs + 1)[0],
+        )
+        live = read_block(book, "Gradients", 5, 3, n, 1)[:, 0]
+        history = read_block(book, "Training", 11, 2, epochs, 4)
         return net, live, history
     finally:
         book.close()
@@ -195,18 +215,7 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
             reference.v.astype("<f8", copy=False).tofile(stream)
             for bx, by in batches:
                 np.column_stack((by, np.ones(n), bx)).astype("<f8", copy=False).tofile(stream)
-        subprocess.run(
-            [
-                "powershell.exe",
-                "-NoProfile",
-                "-NonInteractive",
-                "-File",
-                str(ASSETS / "train.ps1"),
-                "-RunDir",
-                str(work),
-            ],
-            check=True,
-        )
+        controller(work)
         trained, live, history = _read_excel(
             work / "Cellf.xlsx", width, h, n, epochs, contrast=contrast
         )

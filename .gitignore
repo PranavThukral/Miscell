@@ -27,5 +27,6 @@ build/
 !checkpoints/patterns-101/Cellf.xlsx
 !checkpoints/clean-101/Cellf.xlsx
 !checkpoints/contrast/Cellf.xlsx
+!checkpoints/operator/Cellf.xlsx
 !examples/OneError.xlsx
 !examples/RepeatedError.xlsx
