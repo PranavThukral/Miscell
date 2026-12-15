@@ -61,7 +61,7 @@ def start(source, split_sha, excluded):
 
 
 def verify(folder, net):
-    saved, _, _ = engine._read_excel(folder / "Cellf.xlsx", net.w.shape[1] - 1, len(net.w), 32, 1)
+    saved = engine.saved_weights(folder / "Cellf.xlsx", net)
     np.testing.assert_array_equal(saved.w, net.w)
     np.testing.assert_array_equal(saved.v, net.v)
 

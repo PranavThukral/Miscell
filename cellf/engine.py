@@ -85,7 +85,7 @@ def initial(width, h, rng):
     return Network(w, v)
 
 
-def _read_excel(path, p, h, n, epochs):
+def _read_excel(path, p, h, n, epochs, *, contrast=False):
     book = load_workbook(path, data_only=True, read_only=True)
     try:
 
@@ -104,7 +104,13 @@ def _read_excel(path, p, h, n, epochs):
                 raise ValueError(f"Invalid Excel values in {name}")
             return data
 
-        net = Network(matrix("Weights", 5, 2, h, p + 1), matrix("Weights", h + 8, 2, 1, h + 1)[0])
+        if contrast:
+            from .contrast import Contrast
+
+            cls, outputs = Contrast, 3 * h
+        else:
+            cls, outputs = Network, h
+        net = cls(matrix("Weights", 5, 2, h, p + 1), matrix("Weights", h + 8, 2, 1, outputs + 1)[0])
         live = matrix("Gradients", 5, 3, n, 1)[:, 0]
         history = matrix("Training", 11, 2, epochs, 4)
         return net, live, history
@@ -112,12 +118,24 @@ def _read_excel(path, p, h, n, epochs):
         book.close()
 
 
+def saved_weights(path, net):
+    from .contrast import Contrast
+
+    return _read_excel(
+        path, net.w.shape[1] - 1, len(net.w), 32, 1, contrast=isinstance(net, Contrast)
+    )[0]
+
+
 def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_from=None):
     """Run only our template in isolated Windows Excel. No corpus strings enter COM."""
     from .augmented import PATTERNS, TABLE, names
+    from .contrast import FEATURES, Contrast
     from .features import EXTENDED_NAMES
 
-    if len(features) > len(names(PATTERNS)):
+    contrast = tuple(features) == FEATURES
+    if contrast:
+        schema_name, template = "contrast.json", "contrast.xlsx"
+    elif len(features) > len(names(PATTERNS)):
         schema_name, template = "roles.json", "roles.xlsx"
     elif len(features) > len(names(TABLE)):
         schema_name, template = "patterns.json", "patterns.xlsx"
@@ -133,22 +151,26 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
     if not (1 <= epochs <= 1000 and 0 < rate <= 1):
         raise ValueError("Expected 1–1000 epochs and a learning rate in (0, 1]")
     n, h, p = schema["batch"], schema["hidden"], len(features)
+    width, outputs = (p // 3, 3 * h) if contrast else (p, h)
     if x.shape != (len(y), p) or not np.isfinite(x).all() or not np.isin(y, [0, 1]).all():
         raise ValueError("Invalid training data")
     rng = np.random.default_rng(seed)
     batches = make_batches(x, y, n, rng)
     if start_from is None:
-        reference = initial(p, h, rng)
+        reference = initial(width, h, rng)
+        if contrast:
+            reference = Contrast.from_parent(reference)
     else:
         if (
-            start_from.w.shape != (h, p + 1)
-            or start_from.v.shape != (h + 1,)
+            start_from.w.shape != (h, width + 1)
+            or start_from.v.shape != (outputs + 1,)
+            or isinstance(start_from, Contrast) != contrast
             or not np.isfinite(start_from.w).all()
             or not np.isfinite(start_from.v).all()
         ):
             raise ValueError("Incompatible warm start for the Excel template")
         # The reference update mutates its network. Keep the previous checkpoint intact.
-        reference = Network(start_from.w.copy(), start_from.v.copy())
+        reference = type(start_from)(start_from.w.copy(), start_from.v.copy())
     order = [rng.permutation(len(batches)).tolist() for _ in range(epochs)]
     # Save only numeric data for the batch controller. Do not open user files in Excel.
     with tempfile.TemporaryDirectory(prefix="cellf-") as tmp:
@@ -158,7 +180,9 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
             dict(
                 batch=n,
                 hidden=h,
-                width=p,
+                width=width,
+                inputs=p,
+                outputs=outputs,
                 rate=rate,
                 epochs=epochs,
                 order=order,
@@ -183,7 +207,9 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
             ],
             check=True,
         )
-        trained, live, history = _read_excel(work / "Cellf.xlsx", p, h, n, epochs)
+        trained, live, history = _read_excel(
+            work / "Cellf.xlsx", width, h, n, epochs, contrast=contrast
+        )
         losses = [np.mean([reference.step(*batches[i], rate) for i in epoch]) for epoch in order]
         final_probs = reference.forward(batches[order[-1][-1]][0])[2]
         errors = {}
@@ -199,7 +225,7 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
         shutil.copyfile(work / "Cellf.xlsx", destination)
     return trained, dict(
         engine="Excel",
-        parameters=h * (p + 1) + h + 1,
+        parameters=h * (width + 1) + outputs + 1,
         examples=len(y),
         positives=int(np.count_nonzero(y)),
         batch_size=n,

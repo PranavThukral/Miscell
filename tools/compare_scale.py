@@ -41,9 +41,7 @@ def compare(books, split, original, candidate):
 def verify_workbook(model):
     """Verify that the deployed matrices came from the adjacent Excel workbook."""
     net, _, _ = pipeline.load_auditor(model)
-    saved, _, _ = engine._read_excel(
-        model.with_name("Cellf.xlsx"), net.w.shape[1] - 1, len(net.w), 32, 1
-    )
+    saved = engine.saved_weights(model.with_name("Cellf.xlsx"), net)
     for a, b in ((net.w, saved.w), (net.v, saved.v)):
         if not np.array_equal(a, b):
             raise ValueError("Workbook and exported model disagree")

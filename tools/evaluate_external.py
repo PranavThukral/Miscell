@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellf import augmented, benchmark, corpus, engine, improve, pipeline, pretrain, scale
+from cellf import benchmark, contrast, corpus, engine, improve, pipeline, pretrain, scale
 from tools.compare_scale import verify_workbook
 
 
@@ -88,10 +88,10 @@ def summarize(rows):
 
 def _score(job):
     item, net, cut, mode, direct, siblings = job
-    rows = augmented.extract(item.book, extended=mode)
+    rows = contrast.extract(item.book, extended=mode)
     scores = pipeline.predict(rows, net)
     fixed_rows = (
-        augmented.extract(item.corrected, extended=mode) if item.corrected is not None else {}
+        contrast.extract(item.corrected, extended=mode) if item.corrected is not None else {}
     )
     corrected = pipeline.predict(fixed_rows, net) if fixed_rows else None
     if direct is not None and item.book != direct.book:
@@ -114,7 +114,7 @@ def _score(job):
     if siblings:
         # Use the actual other versions. Changing only one formula would lose context.
         for book, keys in siblings:
-            other = augmented.extract(book, extended=mode)
+            other = contrast.extract(book, extended=mode)
             after = pipeline.predict(other, net)
             for key in keys:
                 counts["aligned"] += 1

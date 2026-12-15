@@ -209,14 +209,14 @@ def regularize(x, y, rng, *, noise=0.0, drop=0.0):
     return np.vstack(xs), np.concatenate(ys)
 
 
-def assemble(p, spec, seed):
+def assemble(p, spec, seed, *, perturb=regularize):
     """One candidate's rows. The same pool, spec and seed always give the same arrays."""
     rng = np.random.default_rng(seed)
     x, y, kind = _rows(p, SAMPLERS[spec["sampler"]](p, rng))
     annotated, positives = len(y), int(y.sum())
     if spec.get("balance"):
         x, y = balance(x, y, kind, rng)
-    x, y = regularize(x, y, rng, noise=spec.get("noise", 0.0), drop=spec.get("drop", 0.0))
+    x, y = perturb(x, y, rng, noise=spec.get("noise", 0.0), drop=spec.get("drop", 0.0))
     xs, ys = [x], [y]
     rx, ry = p.replay
     for c in (0, 1):
@@ -234,7 +234,7 @@ def rehearse(net, x, y, *, seed, epochs, rate, batch=32):
     """Repeat engine.train's batches, order and updates exactly in NumPy."""
     rng = np.random.default_rng(seed)
     batches = engine.make_batches(x, y, batch, rng)
-    ref = engine.Network(net.w.copy(), net.v.copy())
+    ref = type(net)(net.w.copy(), net.v.copy())
     order = [rng.permutation(len(batches)).tolist() for _ in range(epochs)]
     losses = [float(np.mean([ref.step(*batches[i], rate) for i in epoch])) for epoch in order]
     return ref, dict(updates=len(batches) * epochs, loss=losses)
@@ -474,7 +474,14 @@ def check_start(old, start, cut, frozen, val):
 
 
 def feature_code(extended):
-    from . import augmented
+    from . import augmented, contrast
+
+    if extended == contrast.MODE:
+        from .neighborhoods import pack
+
+        return scale._code(
+            augmented.extract, contrast.extract, pack, *(m.signals for m in modules(PATTERNS))
+        )
 
     return scale._code(augmented.extract, *(m.signals for m in modules(extended)))
 

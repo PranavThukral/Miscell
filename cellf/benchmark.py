@@ -8,8 +8,8 @@ from time import perf_counter
 import numpy as np
 
 from . import engine, pipeline
-from .augmented import extract, names
 from .benchmark_data import REV, Labeled, read_labeled
+from .contrast import extract, names
 from .corpus import demo_books
 from .evaluation import evaluate
 from .features import EXTENDED_NAMES, FEATURE_NAMES

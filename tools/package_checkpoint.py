@@ -35,7 +35,7 @@ def package(source, model, dest):
                 name
             ):
                 raise ValueError(f"Changed workbook part {name}")
-    stored, _, _ = engine._read_excel(dest, net.w.shape[1] - 1, len(net.w), 32, 1)
+    stored = engine.saved_weights(dest, net)
     np.testing.assert_array_equal(net.w, stored.w)
     np.testing.assert_array_equal(net.v, stored.v)
 

@@ -27,7 +27,7 @@ from pathlib import Path
 from time import perf_counter
 
 from . import augmented, benchmark, corpus, engine, features, pairs, pipeline, scale
-from .augmented import extract
+from .contrast import extract
 from .corpus import fingerprint
 
 SEED = scale.SEED

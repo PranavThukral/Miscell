@@ -7,6 +7,8 @@ $spec = Get-Content -LiteralPath (Join-Path $RunDir 'job.json') -Raw | ConvertFr
 $h = [int]$spec.hidden
 $n = [int]$spec.batch
 $p = [int]$spec.width
+$inputCount = [int]$spec.inputs
+$outputCount = [int]$spec.outputs
 function Read-Block([IO.BinaryReader]$stream, [int]$rows, [int]$cols) {
     $size = $rows * $cols * 8
     $bytes = $stream.ReadBytes($size)
@@ -29,25 +31,25 @@ try {
     $book = $excel.Workbooks.Open((Join-Path $PSScriptRoot $spec.template),0,$true)
     $excel.Calculation = -4135
     $stats = $book.Worksheets.Item('Training')
-    $batch = $book.Worksheets.Item('Batch').Range('B5').Resize($n,($p+2))
+    $batch = $book.Worksheets.Item('Batch').Range('B5').Resize($n,($inputCount+2))
     $w = $book.Worksheets.Item('Weights')
     $next = $book.Worksheets.Item('Next')
     $inputWeights = $w.Range('B5').Resize($h,($p+1))
-    $outputWeights = $w.Range('B'+($h+8)).Resize(1,($h+1))
+    $outputWeights = $w.Range('B'+($h+8)).Resize(1,($outputCount+1))
     $inputNext = $next.Range('B5').Resize($h,($p+1))
-    $outputNext = $next.Range('B'+($h+8)).Resize(1,($h+1))
+    $outputNext = $next.Range('B'+($h+8)).Resize(1,($outputCount+1))
     $loss = $book.Worksheets.Item('Gradients').Range('B1')
     $stream = [IO.BinaryReader]::new([IO.File]::OpenRead((Join-Path $RunDir 'numeric.bin')))
     $inputWeights.Value2 = Read-Block $stream $h ($p+1)
-    $outputWeights.Value2 = Read-Block $stream 1 ($h+1)
+    $outputWeights.Value2 = Read-Block $stream 1 ($outputCount+1)
     $stats.Range('D6').Value2 = [double]$spec.rate
     $chunks = @{}
     for ($i=0; $i -lt $spec.chunks; $i++) {
-        $chunks[$i] = Read-Block $stream $n ($p+2)
+        $chunks[$i] = Read-Block $stream $n ($inputCount+2)
     }
     $batch.Value2 = $chunks[0]
     $excel.CalculateFullRebuild()
-    if ($stats.Range('H6').Value2 -ne ($h*($p+1)+$h+1)) {throw 'Template shape mismatch'}
+    if ($stats.Range('H6').Value2 -ne ($h*($p+1)+$outputCount+1)) {throw 'Template shape mismatch'}
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $updates = 0
     for ($epoch=0; $epoch -lt $spec.epochs; $epoch++) {

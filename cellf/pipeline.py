@@ -11,7 +11,9 @@ from time import perf_counter
 import numpy as np
 
 from . import engine
-from .augmented import PATTERNS, ROLES, TABLE, extract, names
+from .augmented import PATTERNS, ROLES, TABLE, names
+from .contrast import FEATURES as CONTRAST_FEATURES
+from .contrast import MODE, Contrast, extract
 from .corpus import demo_books, fingerprint, mutate
 from .evaluation import Trial, choose_threshold, evaluate, failures
 from .features import EXTENDED_NAMES, FEATURE_NAMES
@@ -207,6 +209,8 @@ def run(folder, out, *, seed=17, epochs=12):
 def load_auditor(model):
     """Dispatch on the serialized schema, preserving original demo models."""
     schema = json.loads(Path(model).read_text(encoding="utf-8"))["features"]
+    if schema == list(CONTRAST_FEATURES):
+        return *Contrast.read(model), MODE
     if len(schema) > len(EXTENDED_NAMES):
         for mode in (TABLE, PATTERNS, ROLES):
             if schema == list(names(mode)):

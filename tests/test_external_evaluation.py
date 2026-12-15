@@ -67,7 +67,7 @@ def test_inferred_fixes_use_complete_other_workbooks_from_same_student(monkeypat
     pair = siblings_for(item, {"before": item, "after": after})
     assert pair == [(after.book, ["C"])]
     monkeypatch.setattr(
-        "tools.evaluate_external.augmented.extract",
+        "tools.evaluate_external.contrast.extract",
         lambda b, extended: {"C": SimpleNamespace(values=(b["D"],))},
     )
     monkeypatch.setattr(

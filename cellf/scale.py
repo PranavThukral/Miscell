@@ -347,7 +347,8 @@ def waterfill(counts, budget, cap=PER_BOOK):
 
 def synthetic_training(count, *, seed=SEED, extended=True):
     """One positive, its exact control, and hard negatives from each generated exercise."""
-    from .augmented import PATTERNS, ROLES, extract
+    from .augmented import PATTERNS, ROLES
+    from .contrast import extract
     from .synthetic import generate
 
     xs, ys = [], []

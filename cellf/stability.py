@@ -55,13 +55,17 @@ def _select(x, p, ids, limit, scheme, rng, target):
     return np.r_[ids[:n], rest[rank[: limit - n]]]
 
 
-def examples(train, start, replay, recipe, seed):
+def examples(train, start, replay, recipe, seed, *, sample_width=None, sampling_scores=None):
     rng = np.random.default_rng(seed)
     xs, ys, kinds = [], [], []
-    for book, scores in zip(train, b.score(train, start), strict=True):
+    if sampling_scores is None:
+        sampling_scores = b.score(train, start)
+    for book, scores in zip(train, sampling_scores, strict=True):
         for c in (1, 0):
             ids = np.flatnonzero(book.y == c)
-            keep = _select(book.x, scores, ids, recipe.cap, recipe.sampler, rng, c)
+            keep = _select(
+                book.x[:, :sample_width], scores, ids, recipe.cap, recipe.sampler, rng, c
+            )
             xs.append(book.x[keep])
             ys.append(book.y[keep])
             kinds.extend(book.item.errors.get(book.keys[i], "") for i in keep)
@@ -148,13 +152,13 @@ def assess(batch, scores, thresholds):
     )
 
 
-def cross_validate(batch, replay, initial, recipe, seed):
+def cross_validate(batch, replay, initial, recipe, seed, *, fit=simulate):
     """Fit, calibrate and score on three disjoint groups for every fold."""
     held, scores, cuts, details = [], [], [], []
     for train, val, test in b.folds(batch):
         if not all([train, val, test]):
             raise ValueError("At least five distinct layouts required")
-        net = simulate(train, initial, replay, recipe, seed)
+        net = fit(train, initial, replay, recipe, seed)
         cut = b.threshold(val, b.score(val, net), beta=0.5)
         out = b.score(test, net)
         held.extend(test)
