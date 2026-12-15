@@ -1,8 +1,10 @@
 """One MLP. Excel supplies the weights. NumPy replays the run as a numerical check."""
 
 import json
+import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -102,10 +104,28 @@ def read_block(book, name, row, col, height, width):
     return data
 
 
+SPREADSHEETS = {"excel": "Excel", "calc": "LibreOffice Calc"}
+
+
+def spreadsheet():
+    """Desktop Excel unless CELLF_SPREADSHEET=calc selects headless LibreOffice Calc."""
+    choice = os.environ.get("CELLF_SPREADSHEET", "excel").strip().lower()
+    if choice not in SPREADSHEETS:
+        raise ValueError(f"CELLF_SPREADSHEET must be one of {sorted(SPREADSHEETS)}")
+    return choice
+
+
 def controller(work):
-    """Run the batch loop on job.json and numeric.bin. Excel saves work/Cellf.xlsx."""
-    subprocess.run(
-        [
+    """Run the batch loop on job.json and numeric.bin, save work/Cellf.xlsx, return the engine.
+
+    Both controllers open only the bundled template and send numeric blocks. The template's
+    formulas do every calculation. The caller replays the run in NumPy either way.
+    """
+    choice = spreadsheet()
+    if choice == "calc":
+        command = [sys.executable, str(ASSETS / "train_calc.py"), str(work)]
+    else:
+        command = [
             "powershell.exe",
             "-NoProfile",
             "-NonInteractive",
@@ -113,9 +133,9 @@ def controller(work):
             str(ASSETS / "train.ps1"),
             "-RunDir",
             str(work),
-        ],
-        check=True,
-    )
+        ]
+    subprocess.run(command, check=True)
+    return SPREADSHEETS[choice]
 
 
 def _read_excel(path, p, h, n, epochs, *, contrast=False):
@@ -215,25 +235,25 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
             reference.v.astype("<f8", copy=False).tofile(stream)
             for bx, by in batches:
                 np.column_stack((by, np.ones(n), bx)).astype("<f8", copy=False).tofile(stream)
-        controller(work)
+        name = controller(work)
         trained, live, history = _read_excel(
             work / "Cellf.xlsx", width, h, n, epochs, contrast=contrast
         )
         losses = [np.mean([reference.step(*batches[i], rate) for i in epoch]) for epoch in order]
         final_probs = reference.forward(batches[order[-1][-1]][0])[2]
         errors = {}
-        for name, a, b in (
+        for key, a, b in (
             ("hidden", trained.w, reference.w),
             ("output", trained.v, reference.v),
             ("loss", history[:, 1], losses),
             ("scores", live, final_probs),
         ):
-            errors[name] = float(np.max(np.abs(a - b)))
-            if not np.isfinite(errors[name]) or errors[name] > 1e-6:
-                raise ArithmeticError(f"Excel/NumPy divergence in {name}: {errors[name]}")
+            errors[key] = float(np.max(np.abs(a - b)))
+            if not np.isfinite(errors[key]) or errors[key] > 1e-6:
+                raise ArithmeticError(f"Spreadsheet/NumPy divergence in {key}: {errors[key]}")
         shutil.copyfile(work / "Cellf.xlsx", destination)
     return trained, dict(
-        engine="Excel",
+        engine=name,
         parameters=h * (width + 1) + outputs + 1,
         examples=len(y),
         positives=int(np.count_nonzero(y)),

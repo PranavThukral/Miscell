@@ -1,5 +1,7 @@
+import importlib.util
 import json
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZipFile
@@ -204,13 +206,43 @@ def test_sanitized_copy_drops_author_and_location(tmp_path):
     assert b"Someone" not in text and b"absPath" not in text and b"<sheets/>" in text
 
 
+def _calc_available():
+    if shutil.which("soffice") is None and shutil.which("libreoffice") is None:
+        return False
+    return importlib.util.find_spec("uno") is not None
+
+
 @pytest.mark.skipif(os.environ.get("CELLF_TEST_EXCEL") != "1", reason="desktop Excel")
-def test_desktop_excel_softmax_matches_numpy(tmp_path):
+def test_desktop_excel_softmax_matches_numpy(tmp_path, monkeypatch):
+    monkeypatch.setenv("CELLF_SPREADSHEET", "excel")
+    _spreadsheet_matches_numpy(tmp_path, "Excel")
+
+
+@pytest.mark.skipif(not _calc_available(), reason="LibreOffice with its Python bridge")
+def test_libreoffice_calc_softmax_matches_numpy(tmp_path, monkeypatch):
+    monkeypatch.setenv("CELLF_SPREADSHEET", "calc")
+    _spreadsheet_matches_numpy(tmp_path, "LibreOffice Calc")
+
+
+def test_spreadsheet_choice_defaults_to_excel(monkeypatch):
+    from cellf import engine
+
+    monkeypatch.delenv("CELLF_SPREADSHEET", raising=False)
+    assert engine.spreadsheet() == "excel"
+    monkeypatch.setenv("CELLF_SPREADSHEET", " Calc ")
+    assert engine.spreadsheet() == "calc"
+    monkeypatch.setenv("CELLF_SPREADSHEET", "numbers")
+    with pytest.raises(ValueError):
+        engine.spreadsheet()
+
+
+def _spreadsheet_matches_numpy(tmp_path, name):
     rng = np.random.default_rng(20)
     x = rng.uniform(-1, 1, (160, 128))
     y = rng.integers(0, 4, len(x))
     dest = tmp_path / "Cellf.xlsx"
     trained, log = operators.train(x, y, dest, seed=5, epochs=3, rate=0.1, power=0.5)
+    assert log["engine"] == name
     reference, losses = operators.rehearse(x, y, seed=5, epochs=3, rate=0.1, power=0.5)
     assert log["parameters"] == operators.PARAMETERS == 4260
     assert log["updates"] == 3 * log["batches"]

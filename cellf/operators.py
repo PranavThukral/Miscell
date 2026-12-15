@@ -155,7 +155,7 @@ def read_workbook(path, epochs=1):
 
 
 def train(x, y, destination, *, seed=17, epochs=10, rate=0.1, power=1.0, start=None):
-    """Run only the bundled template in isolated Windows Excel. No corpus strings enter COM."""
+    """Run only the bundled template in Excel, or Calc if chosen. No corpus strings enter it."""
     y = np.asarray(y, dtype=int)
     _check(x, y, epochs, rate)
     net, batches, order = plan(x, y, seed=seed, epochs=epochs, power=power, start=start)
@@ -185,7 +185,7 @@ def train(x, y, destination, *, seed=17, epochs=10, rate=0.1, power=1.0, start=N
                 np.column_stack((y[b], np.ones(BATCH), x[b])).astype("<f8", copy=False).tofile(
                     stream
                 )
-        engine.controller(work)
+        name = engine.controller(work)
         trained, live, history = read_workbook(work / "Cellf.xlsx", epochs)
         losses = [
             np.mean([reference.step(x[batches[i]], y[batches[i]], rate) for i in ep])
@@ -193,18 +193,18 @@ def train(x, y, destination, *, seed=17, epochs=10, rate=0.1, power=1.0, start=N
         ]
         final = reference.forward(x[batches[order[-1][-1]]])[2]
         errors = {}
-        for name, a, b in (
+        for key, a, b in (
             ("hidden", trained.w, reference.w),
             ("output", trained.v, reference.v),
             ("loss", history[:, 1], losses),
             ("probabilities", live, final),
         ):
-            errors[name] = float(np.max(np.abs(a - b)))
-            if not np.isfinite(errors[name]) or errors[name] > 1e-6:
-                raise ArithmeticError(f"Excel/NumPy divergence in {name}: {errors[name]}")
+            errors[key] = float(np.max(np.abs(a - b)))
+            if not np.isfinite(errors[key]) or errors[key] > 1e-6:
+                raise ArithmeticError(f"Spreadsheet/NumPy divergence in {key}: {errors[key]}")
         shutil.copyfile(work / "Cellf.xlsx", destination)
     return trained, dict(
-        engine="Excel",
+        engine=name,
         template=TEMPLATE,
         parameters=PARAMETERS,
         examples=len(y),
