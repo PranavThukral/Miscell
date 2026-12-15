@@ -25,3 +25,7 @@ build/
 !cellf/assets/contrast.xlsx
 !checkpoints/context-89/Cellf.xlsx
 !checkpoints/patterns-101/Cellf.xlsx
+!checkpoints/clean-101/Cellf.xlsx
+!checkpoints/contrast/Cellf.xlsx
+!examples/OneError.xlsx
+!examples/RepeatedError.xlsx
