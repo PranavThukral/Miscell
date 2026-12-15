@@ -1,6 +1,6 @@
 # Operator network
 
-Status: **recipe chosen on real validation data; training in progress.** No test,
+Status: **trained and frozen on real data; evaluation not yet run.** No test,
 stress or labeled-book number has been looked at.
 
 ## Run v2 progress
@@ -17,6 +17,28 @@ stress or labeled-book number has been looked at.
   11 epochs, seed 17. Its worst-seed layout-averaged share of validation runs whose
   stored operator wins was 0.292 at the calibrated cutoff. The other seven recipes
   scored 0.232 to 0.284. These are weak-label figures, not error-detection accuracy.
+- **Training.** LibreOffice Calc trained the chosen recipe: 17,248 updates of batch 32
+  over 11 epochs, 50,171 examples, in 19.8 minutes. NumPy replayed every update. The
+  largest differences were 2.8e-15 (hidden weights), 7.3e-15 (output weights), 9.4e-16
+  (loss) and 1.6e-15 (probabilities).
+
+## Freeze note (run v2)
+
+The model below is frozen. It was chosen and its cutoff set on validation only. No test
+layout, stress case, labeled book or example was scored before this note was committed.
+
+- `model.json` sha256 `47bf0933fc4a007e8efffc6a28a481290ea33f4a429db28578fafa1f80e5fcf0`
+- trained workbook `Cellf.xlsx` sha256
+  `3848dae52641c12d12a6f9b173f5742525f50b5582f0747488531a7421797d05`
+- `frozen.json` sha256 `254964776f62c7a99eea3d79dcf303b3943b49de26f39a0e6ef620b455827ea1`
+- engine LibreOffice Calc; seed 17, rate 0.05, cap 32, synthetic rows on, 11 epochs
+- data sha256 `079eaa67e6612f15a6b5066cace6a1b6976f6496ccc740da3b770cb328285ae8`;
+  feature hash `a1b9db43dbd0cbfe8573ac66f7d359455e37a63941265879771b9058fcd67be7`
+- **cutoff 0.93**, recalibrated on validation with the Calc weights
+- validation at that cutoff (293 layouts, 4,394 uniform runs): 39 stored runs flagged
+  (0.89%), 14 layouts with any flag (4.8%), 31.3% of 13,182 swapped runs restored to
+  their stored operator, 0.292 layout-averaged. Masked-operator accuracy on all
+  validation runs was 0.830. These agree with stored operators, which are weak labels.
 
 ## The question
 
