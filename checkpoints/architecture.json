@@ -1,0 +1,2359 @@
+{
+  "pretraining": {
+    "layouts": 10544,
+    "excluded": 3456,
+    "annotated_rows": 0,
+    "provenance_sha256": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
+    "training": {
+      "engine": "Excel",
+      "parameters": 2081,
+      "examples": 64369,
+      "positives": 20419,
+      "batch_size": 32,
+      "epochs": 2,
+      "rate": 0.075,
+      "updates": 5494,
+      "seconds": 61.9282584,
+      "loss": [
+        0.19015301155237627,
+        0.15617977594515578
+      ],
+      "max_abs_difference": {
+        "hidden": 7.771561172376096e-16,
+        "output": 2.220446049250313e-15,
+        "loss": 1.6653345369377348e-16,
+        "scores": 3.3306690738754696e-16
+      }
+    }
+  },
+  "validation_rule": "Set each threshold for maximum recall at >=90% validation precision.",
+  "folds_rule": "Worst over three seeds of the mean of pooled F1, mean layout F1 and mean layout average precision.",
+  "folds": {
+    "cell": {
+      "rank": 0.573822114443669,
+      "trials": [
+        {
+          "seed": 17,
+          "metrics": {
+            "tp": 1459,
+            "fp": 421,
+            "fn": 774,
+            "labels": 2233,
+            "precision": 0.7760638297872341,
+            "recall": 0.6533811016569637,
+            "f1": 0.7094578166788232,
+            "formula_hits": 252,
+            "missing_hits": 1207,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 28,
+            "mean_layout_ap": 0.5537162135668211,
+            "mean_layout_f1": 0.48672889447287415,
+            "lower_quartile_f1": 0.23863636363636365,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 41,
+          "metrics": {
+            "tp": 1461,
+            "fp": 385,
+            "fn": 772,
+            "labels": 2233,
+            "precision": 0.7914409534127844,
+            "recall": 0.6542767577250336,
+            "f1": 0.7163520470703604,
+            "formula_hits": 254,
+            "missing_hits": 1207,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 30,
+            "mean_layout_ap": 0.546429651485027,
+            "mean_layout_f1": 0.45868464477561954,
+            "lower_quartile_f1": 0.225,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 721,
+          "metrics": {
+            "tp": 1486,
+            "fp": 337,
+            "fn": 747,
+            "labels": 2233,
+            "precision": 0.8151398793198025,
+            "recall": 0.6654724585759069,
+            "f1": 0.7327416173570019,
+            "formula_hits": 233,
+            "missing_hits": 1253,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 27,
+            "mean_layout_ap": 0.5461743248126507,
+            "mean_layout_f1": 0.4744417242442334,
+            "lower_quartile_f1": 0.2111111111111111,
+            "layouts": 41
+          }
+        }
+      ]
+    },
+    "peers": {
+      "rank": 0.5410293314576058,
+      "trials": [
+        {
+          "seed": 17,
+          "metrics": {
+            "tp": 1395,
+            "fp": 417,
+            "fn": 838,
+            "labels": 2233,
+            "precision": 0.7698675496688742,
+            "recall": 0.6247201074787282,
+            "f1": 0.6897404202719407,
+            "formula_hits": 240,
+            "missing_hits": 1155,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 26,
+            "mean_layout_ap": 0.5638181941197474,
+            "mean_layout_f1": 0.4590773385454934,
+            "lower_quartile_f1": 0.2564935064935065,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 41,
+          "metrics": {
+            "tp": 1269,
+            "fp": 479,
+            "fn": 964,
+            "labels": 2233,
+            "precision": 0.7259725400457666,
+            "recall": 0.5682937751903269,
+            "f1": 0.6375282592313489,
+            "formula_hits": 229,
+            "missing_hits": 1040,
+            "clean_book_alarms": 1,
+            "clean_books": 6,
+            "clean_sheet_alarms": 26,
+            "mean_layout_ap": 0.559720659412397,
+            "mean_layout_f1": 0.4258390757290715,
+            "lower_quartile_f1": 0.17692307692307693,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 721,
+          "metrics": {
+            "tp": 1438,
+            "fp": 347,
+            "fn": 795,
+            "labels": 2233,
+            "precision": 0.8056022408963586,
+            "recall": 0.6439767129422301,
+            "f1": 0.7157789945246391,
+            "formula_hits": 220,
+            "missing_hits": 1218,
+            "clean_book_alarms": 1,
+            "clean_books": 6,
+            "clean_sheet_alarms": 27,
+            "mean_layout_ap": 0.573389263591147,
+            "mean_layout_f1": 0.4702935312679193,
+            "lower_quartile_f1": 0.2111111111111111,
+            "layouts": 41
+          }
+        }
+      ]
+    },
+    "references": {
+      "rank": 0.49395382568994517,
+      "trials": [
+        {
+          "seed": 17,
+          "metrics": {
+            "tp": 1314,
+            "fp": 423,
+            "fn": 919,
+            "labels": 2233,
+            "precision": 0.7564766839378239,
+            "recall": 0.5884460367218988,
+            "f1": 0.6619647355163728,
+            "formula_hits": 224,
+            "missing_hits": 1090,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 26,
+            "mean_layout_ap": 0.5550395579153258,
+            "mean_layout_f1": 0.4040029741254895,
+            "lower_quartile_f1": 0.19090909090909092,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 41,
+          "metrics": {
+            "tp": 928,
+            "fp": 350,
+            "fn": 1305,
+            "labels": 2233,
+            "precision": 0.7261345852895149,
+            "recall": 0.4155844155844156,
+            "f1": 0.5286243235545429,
+            "formula_hits": 227,
+            "missing_hits": 701,
+            "clean_book_alarms": 1,
+            "clean_books": 6,
+            "clean_sheet_alarms": 25,
+            "mean_layout_ap": 0.5332059035071034,
+            "mean_layout_f1": 0.420031250008189,
+            "lower_quartile_f1": 0.19523809523809524,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 721,
+          "metrics": {
+            "tp": 1254,
+            "fp": 352,
+            "fn": 979,
+            "labels": 2233,
+            "precision": 0.7808219178082192,
+            "recall": 0.5615763546798029,
+            "f1": 0.6532951289398281,
+            "formula_hits": 226,
+            "missing_hits": 1028,
+            "clean_book_alarms": 1,
+            "clean_books": 6,
+            "clean_sheet_alarms": 26,
+            "mean_layout_ap": 0.5551577832504144,
+            "mean_layout_f1": 0.43950581857803483,
+            "lower_quartile_f1": 0.1839323467230444,
+            "layouts": 41
+          }
+        }
+      ]
+    },
+    "both": {
+      "rank": 0.5471020646697556,
+      "trials": [
+        {
+          "seed": 17,
+          "metrics": {
+            "tp": 1470,
+            "fp": 455,
+            "fn": 763,
+            "labels": 2233,
+            "precision": 0.7636363636363637,
+            "recall": 0.658307210031348,
+            "f1": 0.7070707070707071,
+            "formula_hits": 232,
+            "missing_hits": 1238,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 26,
+            "mean_layout_ap": 0.5648614759417002,
+            "mean_layout_f1": 0.43044408478752955,
+            "lower_quartile_f1": 0.1930232558139535,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 41,
+          "metrics": {
+            "tp": 1348,
+            "fp": 426,
+            "fn": 885,
+            "labels": 2233,
+            "precision": 0.7598647125140925,
+            "recall": 0.6036721898790864,
+            "f1": 0.6728225605190916,
+            "formula_hits": 234,
+            "missing_hits": 1114,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 29,
+            "mean_layout_ap": 0.5541152061520949,
+            "mean_layout_f1": 0.4143684273380806,
+            "lower_quartile_f1": 0.18,
+            "layouts": 41
+          }
+        },
+        {
+          "seed": 721,
+          "metrics": {
+            "tp": 1336,
+            "fp": 374,
+            "fn": 897,
+            "labels": 2233,
+            "precision": 0.7812865497076024,
+            "recall": 0.5982982534706672,
+            "f1": 0.6776566066446867,
+            "formula_hits": 222,
+            "missing_hits": 1114,
+            "clean_book_alarms": 2,
+            "clean_books": 6,
+            "clean_sheet_alarms": 28,
+            "mean_layout_ap": 0.5697972103861427,
+            "mean_layout_f1": 0.4606434117062688,
+            "lower_quartile_f1": 0.2111111111111111,
+            "layouts": 41
+          }
+        }
+      ]
+    }
+  },
+  "runs": {
+    "cell": {
+      "original_sha256": "d310de36eca5d129f2565c96c1244e85cb99879f1031dbea75c36ac1bdf1f0cb",
+      "validation": {
+        "threshold": 0.9433346982447973,
+        "tp": 174,
+        "fp": 19,
+        "fn": 267,
+        "labels": 441,
+        "precision": 0.9015544041450777,
+        "recall": 0.3945578231292517,
+        "f1": 0.5488958990536278,
+        "f05": 0.717230008244023,
+        "formula_hits": 60,
+        "missing_hits": 114,
+        "serious_hits": 25,
+        "held_out_threshold": {
+          "tp": 168,
+          "fp": 47,
+          "precision": 0.7813953488372093,
+          "recall": 0.38095238095238093
+        },
+        "macro_f1": 0.45030646095560656
+      },
+      "benchmark": {
+        "books": 14,
+        "sheets": 83,
+        "labels": 1028,
+        "tp": 728,
+        "fp": 216,
+        "fn": 300,
+        "covered": 1027,
+        "scored": 22447,
+        "unsupported": 0,
+        "unsupported_labels": 0,
+        "error_books": 14,
+        "books_hit": 14,
+        "clean_books": 0,
+        "clean_book_alarms": 0,
+        "clean_sheets": 23,
+        "clean_sheet_alarms": 8,
+        "formula_labels": 205,
+        "formula_covered": 205,
+        "formula_hits": 105,
+        "missing_labels": 823,
+        "missing_covered": 822,
+        "missing_hits": 623,
+        "serious_labels": 95,
+        "serious_covered": 95,
+        "serious_hits": 60,
+        "precision": 0.7711864406779662,
+        "recall": 0.708171206225681,
+        "f1": 0.7383367139959433,
+        "coverage": 0.9990272373540856,
+        "clean_sheet_alarm_rate": 0.34782608695652173,
+        "clean_book_alarm_rate": null,
+        "threshold": 0.9433346982447973,
+        "layouts": 14,
+        "bootstrap_95": {
+          "precision": [
+            0.3898105943266805,
+            0.9499499477241868
+          ],
+          "recall": [
+            0.39031135157207025,
+            0.8245086712452476
+          ],
+          "f1": [
+            0.408785624989198,
+            0.8714578539518769
+          ]
+        }
+      },
+      "mean_layout_f1": 0.5327245853082376,
+      "external": {
+        "enron-errors": {
+          "books": 29,
+          "scored": 48942,
+          "flags": 369,
+          "labels": 724,
+          "covered": 543,
+          "hits": 22,
+          "top5": 16,
+          "flagged_top5": 11,
+          "incidents": 35,
+          "incidents_hit": 12,
+          "aligned": 638,
+          "paired_scored": 451,
+          "paired_fault_only": 5,
+          "paired_fixed_flag": 9,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 297,
+          "groups": 29,
+          "recall": 0.03038674033149171,
+          "group_mean_recall": 0.3184181718664477,
+          "incident_recall": 0.34285714285714286,
+          "by_kind": {
+            "blank": {
+              "labels": 157,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 482,
+              "covered": 482,
+              "hits": 21,
+              "top5": 15,
+              "flagged_top5": 10,
+              "recall": 0.043568464730290454
+            },
+            "missing": {
+              "labels": 1,
+              "covered": 1,
+              "hits": 1,
+              "top5": 1,
+              "flagged_top5": 1,
+              "recall": 1.0
+            },
+            "text": {
+              "labels": 24,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "value": {
+              "labels": 60,
+              "covered": 60,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          }
+        },
+        "info1": {
+          "books": 80,
+          "scored": 116511,
+          "flags": 6,
+          "labels": 4992,
+          "covered": 4668,
+          "hits": 1,
+          "top5": 14,
+          "flagged_top5": 1,
+          "incidents": 127,
+          "incidents_hit": 1,
+          "aligned": 1718,
+          "paired_scored": 1716,
+          "paired_fault_only": 0,
+          "paired_fixed_flag": 0,
+          "paired_identical_inputs": 9,
+          "paired_score_fell": 414,
+          "groups": 80,
+          "recall": 0.00020032051282051281,
+          "group_mean_recall": 6.127450980392157e-05,
+          "incident_recall": 0.007874015748031496,
+          "by_kind": {
+            "blank": {
+              "labels": 2,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 4542,
+              "covered": 4220,
+              "hits": 1,
+              "top5": 13,
+              "flagged_top5": 1,
+              "recall": 0.00022016732716864817
+            },
+            "missing": {
+              "labels": 448,
+              "covered": 448,
+              "hits": 0,
+              "top5": 1,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          },
+          "direct_labels_only": {
+            "books": 80,
+            "scored": 116511,
+            "flags": 6,
+            "labels": 2698,
+            "covered": 2516,
+            "hits": 0,
+            "top5": 10,
+            "flagged_top5": 0,
+            "incidents": 91,
+            "incidents_hit": 0,
+            "aligned": 0,
+            "paired_scored": 0,
+            "paired_fault_only": 0,
+            "paired_fixed_flag": 0,
+            "groups": 80,
+            "recall": 0.0,
+            "group_mean_recall": 0.0,
+            "incident_recall": 0.0,
+            "by_kind": {
+              "blank": {
+                "labels": 2,
+                "covered": 0,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "formula": {
+                "labels": 2249,
+                "covered": 2069,
+                "hits": 0,
+                "top5": 9,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "missing": {
+                "labels": 447,
+                "covered": 447,
+                "hits": 0,
+                "top5": 1,
+                "flagged_top5": 0,
+                "recall": 0.0
+              }
+            }
+          },
+          "by_semester": {
+            "WS1011": {
+              "books": 40,
+              "scored": 94867,
+              "flags": 5,
+              "labels": 4201,
+              "covered": 4099,
+              "hits": 1,
+              "top5": 10,
+              "flagged_top5": 1,
+              "incidents": 67,
+              "incidents_hit": 1,
+              "aligned": 1625,
+              "paired_scored": 1625,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 4,
+              "paired_score_fell": 408,
+              "groups": 40,
+              "recall": 0.00023803856224708403,
+              "group_mean_recall": 0.00012254901960784314,
+              "incident_recall": 0.014925373134328358,
+              "by_kind": {
+                "formula": {
+                  "labels": 3791,
+                  "covered": 3689,
+                  "hits": 1,
+                  "top5": 9,
+                  "flagged_top5": 1,
+                  "recall": 0.0002637826431020839
+                },
+                "missing": {
+                  "labels": 410,
+                  "covered": 410,
+                  "hits": 0,
+                  "top5": 1,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            },
+            "WS1314": {
+              "books": 40,
+              "scored": 21644,
+              "flags": 1,
+              "labels": 791,
+              "covered": 569,
+              "hits": 0,
+              "top5": 4,
+              "flagged_top5": 0,
+              "incidents": 60,
+              "incidents_hit": 0,
+              "aligned": 93,
+              "paired_scored": 91,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 5,
+              "paired_score_fell": 6,
+              "groups": 40,
+              "recall": 0.0,
+              "group_mean_recall": 0.0,
+              "incident_recall": 0.0,
+              "by_kind": {
+                "blank": {
+                  "labels": 2,
+                  "covered": 0,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "formula": {
+                  "labels": 751,
+                  "covered": 531,
+                  "hits": 0,
+                  "top5": 4,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "missing": {
+                  "labels": 38,
+                  "covered": 38,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "both": {
+      "original_sha256": "80cb6faabc1edad2c5af9e6497ea172d200337bef4714741a375e6b64f965029",
+      "validation": {
+        "threshold": 0.9504748457516294,
+        "tp": 137,
+        "fp": 15,
+        "fn": 304,
+        "labels": 441,
+        "precision": 0.9013157894736842,
+        "recall": 0.31065759637188206,
+        "f1": 0.4620573355817875,
+        "f05": 0.6530028598665396,
+        "formula_hits": 59,
+        "missing_hits": 78,
+        "serious_hits": 25,
+        "held_out_threshold": {
+          "tp": 134,
+          "fp": 18,
+          "precision": 0.881578947368421,
+          "recall": 0.30385487528344673
+        },
+        "macro_f1": 0.42314685815864067
+      },
+      "benchmark": {
+        "books": 14,
+        "sheets": 83,
+        "labels": 1028,
+        "tp": 695,
+        "fp": 227,
+        "fn": 333,
+        "covered": 1027,
+        "scored": 22447,
+        "unsupported": 0,
+        "unsupported_labels": 0,
+        "error_books": 14,
+        "books_hit": 14,
+        "clean_books": 0,
+        "clean_book_alarms": 0,
+        "clean_sheets": 23,
+        "clean_sheet_alarms": 7,
+        "formula_labels": 205,
+        "formula_covered": 205,
+        "formula_hits": 103,
+        "missing_labels": 823,
+        "missing_covered": 822,
+        "missing_hits": 592,
+        "serious_labels": 95,
+        "serious_covered": 95,
+        "serious_hits": 56,
+        "precision": 0.7537960954446855,
+        "recall": 0.6760700389105059,
+        "f1": 0.7128205128205128,
+        "coverage": 0.9990272373540856,
+        "clean_sheet_alarm_rate": 0.30434782608695654,
+        "clean_book_alarm_rate": null,
+        "threshold": 0.9504748457516294,
+        "layouts": 14,
+        "bootstrap_95": {
+          "precision": [
+            0.36345032040119807,
+            0.9411792860092345
+          ],
+          "recall": [
+            0.35222615499254845,
+            0.7951284056437883
+          ],
+          "f1": [
+            0.373406287805022,
+            0.8511866997482115
+          ]
+        }
+      },
+      "mean_layout_f1": 0.48070230766995664,
+      "external": {
+        "enron-errors": {
+          "books": 29,
+          "scored": 48942,
+          "flags": 361,
+          "labels": 724,
+          "covered": 543,
+          "hits": 25,
+          "top5": 17,
+          "flagged_top5": 12,
+          "incidents": 35,
+          "incidents_hit": 12,
+          "aligned": 638,
+          "paired_scored": 451,
+          "paired_fault_only": 4,
+          "paired_fixed_flag": 9,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 163,
+          "groups": 29,
+          "recall": 0.034530386740331494,
+          "group_mean_recall": 0.290503557744937,
+          "incident_recall": 0.34285714285714286,
+          "by_kind": {
+            "blank": {
+              "labels": 157,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 482,
+              "covered": 482,
+              "hits": 24,
+              "top5": 16,
+              "flagged_top5": 11,
+              "recall": 0.04979253112033195
+            },
+            "missing": {
+              "labels": 1,
+              "covered": 1,
+              "hits": 1,
+              "top5": 1,
+              "flagged_top5": 1,
+              "recall": 1.0
+            },
+            "text": {
+              "labels": 24,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "value": {
+              "labels": 60,
+              "covered": 60,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          }
+        },
+        "info1": {
+          "books": 80,
+          "scored": 116511,
+          "flags": 38,
+          "labels": 4992,
+          "covered": 4668,
+          "hits": 1,
+          "top5": 13,
+          "flagged_top5": 1,
+          "incidents": 127,
+          "incidents_hit": 1,
+          "aligned": 1718,
+          "paired_scored": 1716,
+          "paired_fault_only": 0,
+          "paired_fixed_flag": 0,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 296,
+          "groups": 80,
+          "recall": 0.00020032051282051281,
+          "group_mean_recall": 6.127450980392157e-05,
+          "incident_recall": 0.007874015748031496,
+          "by_kind": {
+            "blank": {
+              "labels": 2,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 4542,
+              "covered": 4220,
+              "hits": 1,
+              "top5": 13,
+              "flagged_top5": 1,
+              "recall": 0.00022016732716864817
+            },
+            "missing": {
+              "labels": 448,
+              "covered": 448,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          },
+          "direct_labels_only": {
+            "books": 80,
+            "scored": 116511,
+            "flags": 38,
+            "labels": 2698,
+            "covered": 2516,
+            "hits": 0,
+            "top5": 10,
+            "flagged_top5": 0,
+            "incidents": 91,
+            "incidents_hit": 0,
+            "aligned": 0,
+            "paired_scored": 0,
+            "paired_fault_only": 0,
+            "paired_fixed_flag": 0,
+            "groups": 80,
+            "recall": 0.0,
+            "group_mean_recall": 0.0,
+            "incident_recall": 0.0,
+            "by_kind": {
+              "blank": {
+                "labels": 2,
+                "covered": 0,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "formula": {
+                "labels": 2249,
+                "covered": 2069,
+                "hits": 0,
+                "top5": 10,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "missing": {
+                "labels": 447,
+                "covered": 447,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              }
+            }
+          },
+          "by_semester": {
+            "WS1011": {
+              "books": 40,
+              "scored": 94867,
+              "flags": 35,
+              "labels": 4201,
+              "covered": 4099,
+              "hits": 1,
+              "top5": 10,
+              "flagged_top5": 1,
+              "incidents": 67,
+              "incidents_hit": 1,
+              "aligned": 1625,
+              "paired_scored": 1625,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 0,
+              "paired_score_fell": 220,
+              "groups": 40,
+              "recall": 0.00023803856224708403,
+              "group_mean_recall": 0.00012254901960784314,
+              "incident_recall": 0.014925373134328358,
+              "by_kind": {
+                "formula": {
+                  "labels": 3791,
+                  "covered": 3689,
+                  "hits": 1,
+                  "top5": 10,
+                  "flagged_top5": 1,
+                  "recall": 0.0002637826431020839
+                },
+                "missing": {
+                  "labels": 410,
+                  "covered": 410,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            },
+            "WS1314": {
+              "books": 40,
+              "scored": 21644,
+              "flags": 3,
+              "labels": 791,
+              "covered": 569,
+              "hits": 0,
+              "top5": 3,
+              "flagged_top5": 0,
+              "incidents": 60,
+              "incidents_hit": 0,
+              "aligned": 93,
+              "paired_scored": 91,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 1,
+              "paired_score_fell": 76,
+              "groups": 40,
+              "recall": 0.0,
+              "group_mean_recall": 0.0,
+              "incident_recall": 0.0,
+              "by_kind": {
+                "blank": {
+                  "labels": 2,
+                  "covered": 0,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "formula": {
+                  "labels": 751,
+                  "covered": 531,
+                  "hits": 0,
+                  "top5": 3,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "missing": {
+                  "labels": 38,
+                  "covered": 38,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "clean-101": {
+      "original_sha256": "37f5266c51c511f9d454ba813e9ac45a9f293e889163b091f6f25057bcfd67d1",
+      "validation": {
+        "threshold": 0.4831127043573133,
+        "tp": 257,
+        "fp": 28,
+        "fn": 184,
+        "labels": 441,
+        "precision": 0.9017543859649123,
+        "recall": 0.5827664399092971,
+        "f1": 0.7079889807162535,
+        "f05": 0.8127767235926628,
+        "formula_hits": 93,
+        "missing_hits": 164,
+        "serious_hits": 45,
+        "held_out_threshold": {
+          "tp": 257,
+          "fp": 29,
+          "precision": 0.8986013986013986,
+          "recall": 0.5827664399092971
+        },
+        "macro_f1": 0.6671486368651376
+      },
+      "benchmark": {
+        "books": 14,
+        "sheets": 83,
+        "labels": 1028,
+        "tp": 842,
+        "fp": 341,
+        "fn": 186,
+        "covered": 1027,
+        "scored": 22447,
+        "unsupported": 0,
+        "unsupported_labels": 0,
+        "error_books": 14,
+        "books_hit": 14,
+        "clean_books": 0,
+        "clean_book_alarms": 0,
+        "clean_sheets": 23,
+        "clean_sheet_alarms": 12,
+        "formula_labels": 205,
+        "formula_covered": 205,
+        "formula_hits": 112,
+        "missing_labels": 823,
+        "missing_covered": 822,
+        "missing_hits": 730,
+        "serious_labels": 95,
+        "serious_covered": 95,
+        "serious_hits": 71,
+        "precision": 0.7117497886728656,
+        "recall": 0.8190661478599222,
+        "f1": 0.7616463138851198,
+        "coverage": 0.9990272373540856,
+        "clean_sheet_alarm_rate": 0.5217391304347826,
+        "clean_book_alarm_rate": null,
+        "threshold": 0.4831127043573133,
+        "layouts": 14,
+        "bootstrap_95": {
+          "precision": [
+            0.3506250656330848,
+            0.9205605023326798
+          ],
+          "recall": [
+            0.5337470571748878,
+            0.9402472868410598
+          ],
+          "f1": [
+            0.4356080902207868,
+            0.9194486828398509
+          ]
+        }
+      },
+      "mean_layout_f1": 0.5958806841289628,
+      "external": {
+        "enron-errors": {
+          "books": 29,
+          "scored": 48942,
+          "flags": 839,
+          "labels": 724,
+          "covered": 543,
+          "hits": 29,
+          "top5": 16,
+          "flagged_top5": 10,
+          "incidents": 35,
+          "incidents_hit": 15,
+          "aligned": 638,
+          "paired_scored": 451,
+          "paired_fault_only": 6,
+          "paired_fixed_flag": 14,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 286,
+          "groups": 29,
+          "recall": 0.04005524861878453,
+          "group_mean_recall": 0.3630496259806605,
+          "incident_recall": 0.42857142857142855,
+          "by_kind": {
+            "blank": {
+              "labels": 157,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 482,
+              "covered": 482,
+              "hits": 28,
+              "top5": 15,
+              "flagged_top5": 9,
+              "recall": 0.058091286307053944
+            },
+            "missing": {
+              "labels": 1,
+              "covered": 1,
+              "hits": 1,
+              "top5": 1,
+              "flagged_top5": 1,
+              "recall": 1.0
+            },
+            "text": {
+              "labels": 24,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "value": {
+              "labels": 60,
+              "covered": 60,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          }
+        },
+        "info1": {
+          "books": 80,
+          "scored": 116511,
+          "flags": 179,
+          "labels": 4992,
+          "covered": 4668,
+          "hits": 5,
+          "top5": 10,
+          "flagged_top5": 2,
+          "incidents": 127,
+          "incidents_hit": 2,
+          "aligned": 1718,
+          "paired_scored": 1716,
+          "paired_fault_only": 1,
+          "paired_fixed_flag": 0,
+          "paired_identical_inputs": 9,
+          "paired_score_fell": 746,
+          "groups": 80,
+          "recall": 0.001001602564102564,
+          "group_mean_recall": 0.010061274509803922,
+          "incident_recall": 0.015748031496062992,
+          "by_kind": {
+            "blank": {
+              "labels": 2,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 4542,
+              "covered": 4220,
+              "hits": 1,
+              "top5": 8,
+              "flagged_top5": 1,
+              "recall": 0.00022016732716864817
+            },
+            "missing": {
+              "labels": 448,
+              "covered": 448,
+              "hits": 4,
+              "top5": 2,
+              "flagged_top5": 1,
+              "recall": 0.008928571428571428
+            }
+          },
+          "direct_labels_only": {
+            "books": 80,
+            "scored": 116511,
+            "flags": 179,
+            "labels": 2698,
+            "covered": 2516,
+            "hits": 4,
+            "top5": 6,
+            "flagged_top5": 1,
+            "incidents": 91,
+            "incidents_hit": 1,
+            "aligned": 0,
+            "paired_scored": 0,
+            "paired_fault_only": 0,
+            "paired_fixed_flag": 0,
+            "groups": 80,
+            "recall": 0.0014825796886582653,
+            "group_mean_recall": 0.0125,
+            "incident_recall": 0.01098901098901099,
+            "by_kind": {
+              "blank": {
+                "labels": 2,
+                "covered": 0,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "formula": {
+                "labels": 2249,
+                "covered": 2069,
+                "hits": 0,
+                "top5": 4,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "missing": {
+                "labels": 447,
+                "covered": 447,
+                "hits": 4,
+                "top5": 2,
+                "flagged_top5": 1,
+                "recall": 0.008948545861297539
+              }
+            }
+          },
+          "by_semester": {
+            "WS1011": {
+              "books": 40,
+              "scored": 94867,
+              "flags": 151,
+              "labels": 4201,
+              "covered": 4099,
+              "hits": 5,
+              "top5": 9,
+              "flagged_top5": 2,
+              "incidents": 67,
+              "incidents_hit": 2,
+              "aligned": 1625,
+              "paired_scored": 1625,
+              "paired_fault_only": 1,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 4,
+              "paired_score_fell": 675,
+              "groups": 40,
+              "recall": 0.00119019281123542,
+              "group_mean_recall": 0.020122549019607843,
+              "incident_recall": 0.029850746268656716,
+              "by_kind": {
+                "formula": {
+                  "labels": 3791,
+                  "covered": 3689,
+                  "hits": 1,
+                  "top5": 7,
+                  "flagged_top5": 1,
+                  "recall": 0.0002637826431020839
+                },
+                "missing": {
+                  "labels": 410,
+                  "covered": 410,
+                  "hits": 4,
+                  "top5": 2,
+                  "flagged_top5": 1,
+                  "recall": 0.00975609756097561
+                }
+              }
+            },
+            "WS1314": {
+              "books": 40,
+              "scored": 21644,
+              "flags": 28,
+              "labels": 791,
+              "covered": 569,
+              "hits": 0,
+              "top5": 1,
+              "flagged_top5": 0,
+              "incidents": 60,
+              "incidents_hit": 0,
+              "aligned": 93,
+              "paired_scored": 91,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 5,
+              "paired_score_fell": 71,
+              "groups": 40,
+              "recall": 0.0,
+              "group_mean_recall": 0.0,
+              "incident_recall": 0.0,
+              "by_kind": {
+                "blank": {
+                  "labels": 2,
+                  "covered": 0,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "formula": {
+                  "labels": 751,
+                  "covered": 531,
+                  "hits": 0,
+                  "top5": 1,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "missing": {
+                  "labels": 38,
+                  "covered": 38,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            }
+          }
+        }
+      },
+      "workbook_sha256": "40c9c7f3739201af522f695ad5d2262329fe1a82017b3b9573d6598b1c99baff",
+      "model_sha256": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
+      "supervised_training": [
+        {
+          "engine": "Excel",
+          "parameters": 3297,
+          "examples": 6437,
+          "positives": 1338,
+          "batch_size": 32,
+          "epochs": 8,
+          "rate": 0.08,
+          "updates": 2552,
+          "seconds": 20.6633234,
+          "loss": [
+            0.37189000008724354,
+            0.24467872336271101,
+            0.2183882143388529,
+            0.20346406836871656,
+            0.1918882654557616,
+            0.1831664079764852,
+            0.17505010582486388,
+            0.16778636204134423
+          ],
+          "max_abs_difference": {
+            "hidden": 9.992007221626409e-16,
+            "output": 8.881784197001252e-16,
+            "loss": 2.220446049250313e-16,
+            "scores": 2.220446049250313e-16
+          }
+        },
+        {
+          "engine": "Excel",
+          "parameters": 3297,
+          "examples": 12174,
+          "positives": 2200,
+          "batch_size": 32,
+          "epochs": 4,
+          "rate": 0.02,
+          "updates": 2496,
+          "seconds": 19.1408167,
+          "loss": [
+            0.2614740424703056,
+            0.24160066517266812,
+            0.23170432181770173,
+            0.2245517987265832
+          ],
+          "max_abs_difference": {
+            "hidden": 4.440892098500626e-16,
+            "output": 1.3322676295501878e-15,
+            "loss": 1.942890293094024e-16,
+            "scores": 3.608224830031759e-16
+          }
+        },
+        {
+          "engine": "Excel",
+          "parameters": 3297,
+          "examples": 5143,
+          "positives": 1299,
+          "batch_size": 32,
+          "epochs": 2,
+          "rate": 0.005,
+          "updates": 482,
+          "seconds": 3.1151261,
+          "loss": [
+            0.2577254200248749,
+            0.24951497380659446
+          ],
+          "max_abs_difference": {
+            "hidden": 2.220446049250313e-16,
+            "output": 2.220446049250313e-16,
+            "loss": 1.942890293094024e-16,
+            "scores": 2.220446049250313e-16
+          }
+        }
+      ]
+    },
+    "contrast": {
+      "original_sha256": "e8a13d89f24d76ece8810e668f51305f8364a0042d94bc158ab66626c565dcc6",
+      "validation": {
+        "threshold": 0.6136661782219132,
+        "tp": 202,
+        "fp": 22,
+        "fn": 239,
+        "labels": 441,
+        "precision": 0.9017857142857143,
+        "recall": 0.4580498866213152,
+        "f1": 0.6075187969924812,
+        "f05": 0.7554225878833208,
+        "formula_hits": 68,
+        "missing_hits": 134,
+        "serious_hits": 30,
+        "held_out_threshold": {
+          "tp": 208,
+          "fp": 35,
+          "precision": 0.8559670781893004,
+          "recall": 0.47165532879818595
+        },
+        "macro_f1": 0.6109790188006238
+      },
+      "benchmark": {
+        "books": 14,
+        "sheets": 83,
+        "labels": 1028,
+        "tp": 754,
+        "fp": 273,
+        "fn": 274,
+        "covered": 1027,
+        "scored": 22447,
+        "unsupported": 0,
+        "unsupported_labels": 0,
+        "error_books": 14,
+        "books_hit": 14,
+        "clean_books": 0,
+        "clean_book_alarms": 0,
+        "clean_sheets": 23,
+        "clean_sheet_alarms": 11,
+        "formula_labels": 205,
+        "formula_covered": 205,
+        "formula_hits": 93,
+        "missing_labels": 823,
+        "missing_covered": 822,
+        "missing_hits": 661,
+        "serious_labels": 95,
+        "serious_covered": 95,
+        "serious_hits": 69,
+        "precision": 0.7341772151898734,
+        "recall": 0.7334630350194552,
+        "f1": 0.7338199513381995,
+        "coverage": 0.9990272373540856,
+        "clean_sheet_alarm_rate": 0.4782608695652174,
+        "clean_book_alarm_rate": null,
+        "threshold": 0.6136661782219132,
+        "layouts": 14,
+        "bootstrap_95": {
+          "precision": [
+            0.3850464190981432,
+            0.9239298430507814
+          ],
+          "recall": [
+            0.4591586529604657,
+            0.8427548082887746
+          ],
+          "f1": [
+            0.43359534339199995,
+            0.870257517322106
+          ]
+        }
+      },
+      "mean_layout_f1": 0.5676588084239397,
+      "external": {
+        "enron-errors": {
+          "books": 29,
+          "scored": 48942,
+          "flags": 637,
+          "labels": 724,
+          "covered": 543,
+          "hits": 26,
+          "top5": 14,
+          "flagged_top5": 10,
+          "incidents": 35,
+          "incidents_hit": 15,
+          "aligned": 638,
+          "paired_scored": 451,
+          "paired_fault_only": 5,
+          "paired_fixed_flag": 11,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 131,
+          "groups": 29,
+          "recall": 0.03591160220994475,
+          "group_mean_recall": 0.3760946907498632,
+          "incident_recall": 0.42857142857142855,
+          "by_kind": {
+            "blank": {
+              "labels": 157,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 482,
+              "covered": 482,
+              "hits": 25,
+              "top5": 13,
+              "flagged_top5": 9,
+              "recall": 0.05186721991701245
+            },
+            "missing": {
+              "labels": 1,
+              "covered": 1,
+              "hits": 1,
+              "top5": 1,
+              "flagged_top5": 1,
+              "recall": 1.0
+            },
+            "text": {
+              "labels": 24,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "value": {
+              "labels": 60,
+              "covered": 60,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          }
+        },
+        "info1": {
+          "books": 80,
+          "scored": 116511,
+          "flags": 126,
+          "labels": 4992,
+          "covered": 4668,
+          "hits": 1,
+          "top5": 23,
+          "flagged_top5": 1,
+          "incidents": 127,
+          "incidents_hit": 1,
+          "aligned": 1718,
+          "paired_scored": 1716,
+          "paired_fault_only": 0,
+          "paired_fixed_flag": 0,
+          "paired_identical_inputs": 1,
+          "paired_score_fell": 502,
+          "groups": 80,
+          "recall": 0.00020032051282051281,
+          "group_mean_recall": 6.127450980392157e-05,
+          "incident_recall": 0.007874015748031496,
+          "by_kind": {
+            "blank": {
+              "labels": 2,
+              "covered": 0,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            },
+            "formula": {
+              "labels": 4542,
+              "covered": 4220,
+              "hits": 1,
+              "top5": 23,
+              "flagged_top5": 1,
+              "recall": 0.00022016732716864817
+            },
+            "missing": {
+              "labels": 448,
+              "covered": 448,
+              "hits": 0,
+              "top5": 0,
+              "flagged_top5": 0,
+              "recall": 0.0
+            }
+          },
+          "direct_labels_only": {
+            "books": 80,
+            "scored": 116511,
+            "flags": 126,
+            "labels": 2698,
+            "covered": 2516,
+            "hits": 0,
+            "top5": 17,
+            "flagged_top5": 0,
+            "incidents": 91,
+            "incidents_hit": 0,
+            "aligned": 0,
+            "paired_scored": 0,
+            "paired_fault_only": 0,
+            "paired_fixed_flag": 0,
+            "groups": 80,
+            "recall": 0.0,
+            "group_mean_recall": 0.0,
+            "incident_recall": 0.0,
+            "by_kind": {
+              "blank": {
+                "labels": 2,
+                "covered": 0,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "formula": {
+                "labels": 2249,
+                "covered": 2069,
+                "hits": 0,
+                "top5": 17,
+                "flagged_top5": 0,
+                "recall": 0.0
+              },
+              "missing": {
+                "labels": 447,
+                "covered": 447,
+                "hits": 0,
+                "top5": 0,
+                "flagged_top5": 0,
+                "recall": 0.0
+              }
+            }
+          },
+          "by_semester": {
+            "WS1011": {
+              "books": 40,
+              "scored": 94867,
+              "flags": 107,
+              "labels": 4201,
+              "covered": 4099,
+              "hits": 1,
+              "top5": 20,
+              "flagged_top5": 1,
+              "incidents": 67,
+              "incidents_hit": 1,
+              "aligned": 1625,
+              "paired_scored": 1625,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 0,
+              "paired_score_fell": 426,
+              "groups": 40,
+              "recall": 0.00023803856224708403,
+              "group_mean_recall": 0.00012254901960784314,
+              "incident_recall": 0.014925373134328358,
+              "by_kind": {
+                "formula": {
+                  "labels": 3791,
+                  "covered": 3689,
+                  "hits": 1,
+                  "top5": 20,
+                  "flagged_top5": 1,
+                  "recall": 0.0002637826431020839
+                },
+                "missing": {
+                  "labels": 410,
+                  "covered": 410,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            },
+            "WS1314": {
+              "books": 40,
+              "scored": 21644,
+              "flags": 19,
+              "labels": 791,
+              "covered": 569,
+              "hits": 0,
+              "top5": 3,
+              "flagged_top5": 0,
+              "incidents": 60,
+              "incidents_hit": 0,
+              "aligned": 93,
+              "paired_scored": 91,
+              "paired_fault_only": 0,
+              "paired_fixed_flag": 0,
+              "paired_identical_inputs": 1,
+              "paired_score_fell": 76,
+              "groups": 40,
+              "recall": 0.0,
+              "group_mean_recall": 0.0,
+              "incident_recall": 0.0,
+              "by_kind": {
+                "blank": {
+                  "labels": 2,
+                  "covered": 0,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "formula": {
+                  "labels": 751,
+                  "covered": 531,
+                  "hits": 0,
+                  "top5": 3,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                },
+                "missing": {
+                  "labels": 38,
+                  "covered": 38,
+                  "hits": 0,
+                  "top5": 0,
+                  "flagged_top5": 0,
+                  "recall": 0.0
+                }
+              }
+            }
+          }
+        }
+      },
+      "workbook_sha256": "dbb779e944d59e70900e744eb417b9defb20629e87f3ad536a8f5f4a2092702e",
+      "model_sha256": "b9545291340f61ee7f2e17d2cb2e70890641073072473acc9810139095358786",
+      "supervised_training": [
+        {
+          "engine": "Excel",
+          "parameters": 3361,
+          "examples": 6437,
+          "positives": 1338,
+          "batch_size": 32,
+          "epochs": 8,
+          "rate": 0.08,
+          "updates": 2552,
+          "seconds": 48.419101,
+          "loss": [
+            0.36808979019518157,
+            0.23852892875922593,
+            0.20691494959764695,
+            0.1851554717225094,
+            0.16660382547765062,
+            0.1517652088815971,
+            0.13911166553537074,
+            0.12827439378473665
+          ],
+          "max_abs_difference": {
+            "hidden": 1.7763568394002505e-15,
+            "output": 1.5543122344752192e-15,
+            "loss": 1.942890293094024e-16,
+            "scores": 3.885780586188048e-16
+          }
+        },
+        {
+          "engine": "Excel",
+          "parameters": 3361,
+          "examples": 12174,
+          "positives": 2200,
+          "batch_size": 32,
+          "epochs": 4,
+          "rate": 0.02,
+          "updates": 2496,
+          "seconds": 46.6346427,
+          "loss": [
+            0.22115360635280687,
+            0.19852557584920325,
+            0.18619703740147703,
+            0.17673302275276973
+          ],
+          "max_abs_difference": {
+            "hidden": 5.551115123125783e-16,
+            "output": 8.881784197001252e-16,
+            "loss": 1.942890293094024e-16,
+            "scores": 5.551115123125783e-16
+          }
+        },
+        {
+          "engine": "Excel",
+          "parameters": 3361,
+          "examples": 5143,
+          "positives": 1299,
+          "batch_size": 32,
+          "epochs": 2,
+          "rate": 0.005,
+          "updates": 482,
+          "seconds": 7.6897519999999995,
+          "loss": [
+            0.2053908982710409,
+            0.19630516512538815
+          ],
+          "max_abs_difference": {
+            "hidden": 2.220446049250313e-16,
+            "output": 4.440892098500626e-16,
+            "loss": 1.1102230246251565e-16,
+            "scores": 6.661338147750939e-16
+          }
+        }
+      ]
+    }
+  },
+  "external_rule": "Listed cells only. No external precision estimate. Unscored labels count as misses.",
+  "repair_candidates": {
+    "enron-errors": {
+      "books": 29,
+      "labels": 724,
+      "local_prediction_matches": 8,
+      "unscored": 0,
+      "formula": 482,
+      "agrees": 413,
+      "changed_to_supported_formula": 548,
+      "donor_in_book": 75,
+      "donor_on_sheet": 15,
+      "unmarked_donor": 75,
+      "differs": 67,
+      "agrees_both_sides": 345,
+      "no_mode": 2
+    },
+    "info1": {
+      "books": 80,
+      "labels": 4992,
+      "local_prediction_matches": 0,
+      "unscored": 322,
+      "formula": 4542,
+      "agrees": 4164,
+      "agrees_both_sides": 4060,
+      "differs": 52,
+      "changed_to_supported_formula": 1712,
+      "donor_in_book": 3,
+      "donor_on_sheet": 3,
+      "unmarked_donor": 3,
+      "no_mode": 4
+    }
+  },
+  "matched_synthetic": {
+    "seed": 27461,
+    "attempts": 512,
+    "model_sha256": {
+      "clean-101": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
+      "contrast": "b9545291340f61ee7f2e17d2cb2e70890641073072473acc9810139095358786"
+    },
+    "results": {
+      "clean-101": {
+        "all": {
+          "trials": 328,
+          "changed_cells": 2045,
+          "clean_target": 0,
+          "single_target": 324,
+          "block_target": 41,
+          "single_new": 324,
+          "block_new": 41,
+          "single_only": 283,
+          "block_only": 0,
+          "block_any": 63,
+          "block_any_new": 63,
+          "block_hits": 180,
+          "same_input_cells": 497,
+          "same_input_targets": 73,
+          "same_input_entire_run": 73
+        },
+        "by_family": {
+          "sectioned_costs": {
+            "trials": 58,
+            "changed_cells": 223,
+            "clean_target": 0,
+            "single_target": 58,
+            "block_target": 7,
+            "single_new": 58,
+            "block_new": 7,
+            "single_only": 51,
+            "block_only": 0,
+            "block_any": 8,
+            "block_any_new": 8,
+            "block_hits": 25,
+            "same_input_cells": 66,
+            "same_input_targets": 18,
+            "same_input_entire_run": 18
+          },
+          "regional_rollup": {
+            "trials": 55,
+            "changed_cells": 242,
+            "clean_target": 0,
+            "single_target": 55,
+            "block_target": 5,
+            "single_new": 55,
+            "block_new": 5,
+            "single_only": 50,
+            "block_only": 0,
+            "block_any": 10,
+            "block_any_new": 10,
+            "block_hits": 24,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "aligned_blocks": {
+            "trials": 47,
+            "changed_cells": 257,
+            "clean_target": 0,
+            "single_target": 47,
+            "block_target": 13,
+            "single_new": 47,
+            "block_new": 13,
+            "single_only": 34,
+            "block_only": 0,
+            "block_any": 13,
+            "block_any_new": 13,
+            "block_hits": 43,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "prior_year": {
+            "trials": 38,
+            "changed_cells": 226,
+            "clean_target": 0,
+            "single_target": 38,
+            "block_target": 9,
+            "single_new": 38,
+            "block_new": 9,
+            "single_only": 29,
+            "block_only": 0,
+            "block_any": 9,
+            "block_any_new": 9,
+            "block_hits": 32,
+            "same_input_cells": 135,
+            "same_input_targets": 21,
+            "same_input_entire_run": 21
+          },
+          "allocation": {
+            "trials": 52,
+            "changed_cells": 306,
+            "clean_target": 0,
+            "single_target": 52,
+            "block_target": 3,
+            "single_new": 52,
+            "block_new": 3,
+            "single_only": 49,
+            "block_only": 0,
+            "block_any": 11,
+            "block_any_new": 11,
+            "block_hits": 15,
+            "same_input_cells": 98,
+            "same_input_targets": 16,
+            "same_input_entire_run": 16
+          },
+          "rate_card": {
+            "trials": 37,
+            "changed_cells": 315,
+            "clean_target": 0,
+            "single_target": 35,
+            "block_target": 4,
+            "single_new": 35,
+            "block_new": 4,
+            "single_only": 31,
+            "block_only": 0,
+            "block_any": 12,
+            "block_any_new": 12,
+            "block_hits": 41,
+            "same_input_cells": 92,
+            "same_input_targets": 9,
+            "same_input_entire_run": 9
+          },
+          "meter_log": {
+            "trials": 41,
+            "changed_cells": 476,
+            "clean_target": 0,
+            "single_target": 39,
+            "block_target": 0,
+            "single_new": 39,
+            "block_new": 0,
+            "single_only": 39,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 106,
+            "same_input_targets": 9,
+            "same_input_entire_run": 9
+          }
+        },
+        "by_kind": {
+          "omission": {
+            "trials": 47,
+            "changed_cells": 195,
+            "clean_target": 0,
+            "single_target": 47,
+            "block_target": 0,
+            "single_new": 47,
+            "block_new": 0,
+            "single_only": 47,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "range": {
+            "trials": 80,
+            "changed_cells": 384,
+            "clean_target": 0,
+            "single_target": 80,
+            "block_target": 41,
+            "single_new": 80,
+            "block_new": 41,
+            "single_only": 39,
+            "block_only": 0,
+            "block_any": 63,
+            "block_any_new": 63,
+            "block_hits": 180,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "operator": {
+            "trials": 92,
+            "changed_cells": 617,
+            "clean_target": 0,
+            "single_target": 92,
+            "block_target": 0,
+            "single_new": 92,
+            "block_new": 0,
+            "single_only": 92,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 497,
+            "same_input_targets": 73,
+            "same_input_entire_run": 73
+          },
+          "constant": {
+            "trials": 31,
+            "changed_cells": 335,
+            "clean_target": 0,
+            "single_target": 29,
+            "block_target": 0,
+            "single_new": 29,
+            "block_new": 0,
+            "single_only": 29,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "cross_sheet": {
+            "trials": 31,
+            "changed_cells": 169,
+            "clean_target": 0,
+            "single_target": 31,
+            "block_target": 0,
+            "single_new": 31,
+            "block_new": 0,
+            "single_only": 31,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "anchor": {
+            "trials": 26,
+            "changed_cells": 231,
+            "clean_target": 0,
+            "single_target": 26,
+            "block_target": 0,
+            "single_new": 26,
+            "block_new": 0,
+            "single_only": 26,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "reference": {
+            "trials": 21,
+            "changed_cells": 114,
+            "clean_target": 0,
+            "single_target": 19,
+            "block_target": 0,
+            "single_new": 19,
+            "block_new": 0,
+            "single_only": 19,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          }
+        }
+      },
+      "contrast": {
+        "all": {
+          "trials": 328,
+          "changed_cells": 2045,
+          "clean_target": 0,
+          "single_target": 326,
+          "block_target": 28,
+          "single_new": 326,
+          "block_new": 28,
+          "single_only": 298,
+          "block_only": 0,
+          "block_any": 45,
+          "block_any_new": 45,
+          "block_hits": 106,
+          "same_input_cells": 395,
+          "same_input_targets": 53,
+          "same_input_entire_run": 46
+        },
+        "by_family": {
+          "sectioned_costs": {
+            "trials": 58,
+            "changed_cells": 223,
+            "clean_target": 0,
+            "single_target": 58,
+            "block_target": 7,
+            "single_new": 58,
+            "block_new": 7,
+            "single_only": 51,
+            "block_only": 0,
+            "block_any": 8,
+            "block_any_new": 8,
+            "block_hits": 25,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "regional_rollup": {
+            "trials": 55,
+            "changed_cells": 242,
+            "clean_target": 0,
+            "single_target": 55,
+            "block_target": 5,
+            "single_new": 55,
+            "block_new": 5,
+            "single_only": 50,
+            "block_only": 0,
+            "block_any": 9,
+            "block_any_new": 9,
+            "block_hits": 23,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "aligned_blocks": {
+            "trials": 47,
+            "changed_cells": 257,
+            "clean_target": 0,
+            "single_target": 47,
+            "block_target": 13,
+            "single_new": 47,
+            "block_new": 13,
+            "single_only": 34,
+            "block_only": 0,
+            "block_any": 13,
+            "block_any_new": 13,
+            "block_hits": 43,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "prior_year": {
+            "trials": 38,
+            "changed_cells": 226,
+            "clean_target": 0,
+            "single_target": 38,
+            "block_target": 1,
+            "single_new": 38,
+            "block_new": 1,
+            "single_only": 37,
+            "block_only": 0,
+            "block_any": 3,
+            "block_any_new": 3,
+            "block_hits": 3,
+            "same_input_cells": 135,
+            "same_input_targets": 21,
+            "same_input_entire_run": 21
+          },
+          "allocation": {
+            "trials": 52,
+            "changed_cells": 306,
+            "clean_target": 0,
+            "single_target": 52,
+            "block_target": 0,
+            "single_new": 52,
+            "block_new": 0,
+            "single_only": 52,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 98,
+            "same_input_targets": 16,
+            "same_input_entire_run": 16
+          },
+          "rate_card": {
+            "trials": 37,
+            "changed_cells": 315,
+            "clean_target": 0,
+            "single_target": 36,
+            "block_target": 2,
+            "single_new": 36,
+            "block_new": 2,
+            "single_only": 34,
+            "block_only": 0,
+            "block_any": 12,
+            "block_any_new": 12,
+            "block_hits": 12,
+            "same_input_cells": 92,
+            "same_input_targets": 9,
+            "same_input_entire_run": 9
+          },
+          "meter_log": {
+            "trials": 41,
+            "changed_cells": 476,
+            "clean_target": 0,
+            "single_target": 40,
+            "block_target": 0,
+            "single_new": 40,
+            "block_new": 0,
+            "single_only": 40,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 70,
+            "same_input_targets": 7,
+            "same_input_entire_run": 0
+          }
+        },
+        "by_kind": {
+          "omission": {
+            "trials": 47,
+            "changed_cells": 195,
+            "clean_target": 0,
+            "single_target": 47,
+            "block_target": 0,
+            "single_new": 47,
+            "block_new": 0,
+            "single_only": 47,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "range": {
+            "trials": 80,
+            "changed_cells": 384,
+            "clean_target": 0,
+            "single_target": 80,
+            "block_target": 28,
+            "single_new": 80,
+            "block_new": 28,
+            "single_only": 52,
+            "block_only": 0,
+            "block_any": 45,
+            "block_any_new": 45,
+            "block_hits": 106,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "operator": {
+            "trials": 92,
+            "changed_cells": 617,
+            "clean_target": 0,
+            "single_target": 92,
+            "block_target": 0,
+            "single_new": 92,
+            "block_new": 0,
+            "single_only": 92,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 395,
+            "same_input_targets": 53,
+            "same_input_entire_run": 46
+          },
+          "constant": {
+            "trials": 31,
+            "changed_cells": 335,
+            "clean_target": 0,
+            "single_target": 30,
+            "block_target": 0,
+            "single_new": 30,
+            "block_new": 0,
+            "single_only": 30,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "cross_sheet": {
+            "trials": 31,
+            "changed_cells": 169,
+            "clean_target": 0,
+            "single_target": 31,
+            "block_target": 0,
+            "single_new": 31,
+            "block_new": 0,
+            "single_only": 31,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "anchor": {
+            "trials": 26,
+            "changed_cells": 231,
+            "clean_target": 0,
+            "single_target": 26,
+            "block_target": 0,
+            "single_new": 26,
+            "block_new": 0,
+            "single_only": 26,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          },
+          "reference": {
+            "trials": 21,
+            "changed_cells": 114,
+            "clean_target": 0,
+            "single_target": 20,
+            "block_target": 0,
+            "single_new": 20,
+            "block_new": 0,
+            "single_only": 20,
+            "block_only": 0,
+            "block_any": 0,
+            "block_any_new": 0,
+            "block_hits": 0,
+            "same_input_cells": 0,
+            "same_input_targets": 0,
+            "same_input_entire_run": 0
+          }
+        }
+      }
+    }
+  },
+  "masked_operator": {
+    "counts": {
+      "layouts": 10544,
+      "eligible": 12272,
+      "layouts_with_heading": 3031,
+      "layouts_answered": 1063,
+      "answered": 1988,
+      "correct": 1309,
+      "prior_correct": 647
+    },
+    "by_op": {
+      "+": {
+        "eligible": 4121,
+        "answered": 647,
+        "correct": 422,
+        "prior_correct": 647
+      },
+      "-": {
+        "eligible": 3354,
+        "answered": 586,
+        "correct": 417,
+        "prior_correct": 0
+      },
+      "*": {
+        "eligible": 2255,
+        "answered": 311,
+        "correct": 195,
+        "prior_correct": 0
+      },
+      "/": {
+        "eligible": 2542,
+        "answered": 444,
+        "correct": 275,
+        "prior_correct": 0
+      }
+    },
+    "provenance_sha256": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
+    "simple_formulas": 988452,
+    "without_heading": 441509,
+    "rule": "Hold out a layout. Require three other layouts and 75% agreement per word. Abstain on conflicts."
+  }
+}
