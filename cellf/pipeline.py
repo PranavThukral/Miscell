@@ -262,6 +262,7 @@ def audit(source, model, out, operator_model=None):
         from .operator_review import review
 
         extra = review(book, operator_net, operator_cut)
+        base_keys = set(flagged)
         result["operator"] = dict(
             threshold=operator_cut,
             findings=[
@@ -271,12 +272,12 @@ def audit(source, model, out, operator_model=None):
                     observed=book.get(k),
                     **extra[k],
                     base_score=scores.get(k),
-                    base_flagged=k in flagged,
+                    base_flagged=k in base_keys,
                 )
                 for k in sorted(extra, key=lambda k: (-extra[k]["score"], k))
             ],
         )
-        marked_keys = sorted(set(flagged) | set(extra))
+        marked_keys = sorted(base_keys | set(extra))
     out.mkdir(parents=True, exist_ok=True)
     marked = out / (source.stem + ".review.xlsx")
     report = out / (source.stem + ".json")
