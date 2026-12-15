@@ -36,9 +36,19 @@ def main():
     check.add_argument("file", type=Path)
     check.add_argument("--model", type=Path, default=preferred)
     check.add_argument("--out", type=Path, default=Path("outputs/audit"))
+    check.add_argument(
+        "--operator-model",
+        type=Path,
+        help="optional second network that checks copied runs for a different operator",
+    )
     web = actions.add_parser("serve", help="run the private local upload and review demo")
     web.add_argument("--model", type=Path, default=preferred)
     web.add_argument("--port", type=int, default=8765)
+    web.add_argument(
+        "--operator-model",
+        type=Path,
+        help="optional second network that checks copied runs for a different operator",
+    )
     bench = actions.add_parser("benchmark", help="train in Excel with labeled EUSES workbooks")
     bench.add_argument("--cache", type=Path, default=Path("outputs/research"))
     bench.add_argument(
@@ -69,7 +79,7 @@ def main():
         if args.command == "serve":
             from .web import serve
 
-            return serve(args.model, args.port)
+            return serve(args.model, args.port, args.operator_model)
         if args.command == "benchmark":
             from .benchmark import benchmark
 
@@ -95,7 +105,7 @@ def main():
                 return
             result = audit(ASSETS / "Campus.xlsx", args.out / "model.json", args.out)
         else:
-            result = audit(args.file, args.model, args.out)
+            result = audit(args.file, args.model, args.out, args.operator_model)
         print(
             f"{result['source']}  {result['scored']}/{result['candidates']} candidates scored, "
             f"{len(result['findings'])} flagged."
@@ -105,6 +115,15 @@ def main():
                 f"  {item['sheet']}!{item['address']}  {item['score']:.4f}  "
                 + " / ".join(item["evidence"][:2])
             )
+        if "operator" in result:
+            found = result["operator"]["findings"]
+            print(f"Operator network  {len(found)} cells in copied runs flagged. No edits made.")
+            for item in found[:10]:
+                print(
+                    f"  {item['sheet']}!{item['address']}  {item['score']:.4f}  "
+                    f"{item['observed_operator']} -> {item['proposed_operator']}  "
+                    f"proposed {item['proposed_formula']}"
+                )
         print(f"Output in {args.out}")
     except (OSError, ValueError, KeyError, ArithmeticError, subprocess.SubprocessError) as e:
         p.exit(1, f"cellf: {e}\n")

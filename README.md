@@ -12,6 +12,12 @@ From this project's root, install the package with `python -m pip install -e .`.
 
 Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`, then `outputs/demo/model.json`. A fresh checkout uses the bundled 89-input checkpoint. Supply `--model` to pick a specific file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
 
+### Optional operator network
+
+Add `--operator-model checkpoints/operator/model.json` to `audit` or `serve` to run a second network beside the anomaly model. It reads the heading and surroundings of each copied formula run and predicts whether the run should add, subtract, multiply or divide. A run is flagged only when it has at least three copies that all use the same operator and the prediction averaged over the run reaches the model's cutoff while naming a different operator. Every cell in the run is then flagged together, so a mistake repeated down a whole column can still surface.
+
+Operator flags are added to the anomaly flags and never replace them. Both appear in the same highlighted copy. The JSON report and the page keep them apart. `findings` is unchanged, and `operator.findings` lists the operator score, the current and proposed operators, a proposed formula, the reason and that cell's separate anomaly score. Proposed formulas are suggestions only. Cellf never edits the workbook. Without the option, the output is the same as before.
+
 To try the [101-input research checkpoint](checkpoints/patterns-101/Cellf.xlsx), run `python -m cellf serve --model checkpoints/patterns-101/model.json` from the repository root. On the 14 labeled test books it found 612 of 1,028 errors with 311 unmatched flags. The 89-input version found 498 with 142 unmatched flags. The [measurements](checkpoints/patterns-101/results.json) show the tradeoff. Neither version reached 90% precision and recall.
 
 ## Train from scratch

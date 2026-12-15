@@ -9,6 +9,8 @@ function clearResult() {
   latest++;
   $("results").hidden = true;
   $("findings").replaceChildren();
+  $("operator").hidden = true;
+  $("operator-findings").replaceChildren();
   $("unsupported").replaceChildren();
   $("download").removeAttribute("href");
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
@@ -51,6 +53,8 @@ function render(name, result) {
     body.appendChild(row);
   }
 
+  renderOperator(result.operator);
+
   const list = $("unsupported");
   list.replaceChildren();
   for (const u of result.unsupported) {
@@ -67,6 +71,33 @@ function render(name, result) {
   $("download").href = downloadUrl;
   $("download").download = name.replace(/\.xlsx$/i, "") + ".review.xlsx";
   $("results").hidden = false;
+}
+
+function renderOperator(operator) {
+  if (!operator) return;
+  $("operator-summary").textContent =
+    `${operator.findings.length} cells in copied runs flagged at operator score ≥ ` +
+    `${operator.threshold.toFixed(4)}. Highlighted together with the cells above.`;
+  const body = $("operator-findings");
+  body.replaceChildren();
+  for (const f of operator.findings) {
+    const row = document.createElement("tr");
+    cell(row, `${f.sheet}!${f.address}`);
+    cell(row, f.score.toFixed(4));
+    cell(row, f.reason);
+    cell(row, f.observed, true);
+    cell(row, `${f.observed_operator} → ${f.proposed_operator}`);
+    cell(row, f.proposed_formula, true);
+    cell(row, f.base_score === null ? "Not scored" :
+      f.base_score.toFixed(4) + (f.base_flagged ? " (also flagged)" : ""));
+    body.appendChild(row);
+  }
+  if (!operator.findings.length) {
+    const row = document.createElement("tr");
+    cell(row, "No copied runs flagged.");
+    body.appendChild(row);
+  }
+  $("operator").hidden = false;
 }
 
 async function run(name, request) {

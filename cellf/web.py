@@ -48,7 +48,7 @@ def check_archive(path):
         raise Refused(400, "Not an .xlsx workbook") from None
 
 
-def run_audit(data, model):
+def run_audit(data, model, operator_model=None):
     with tempfile.TemporaryDirectory(prefix="cellf-web-") as tmp:
         # Constant names only. The browser's file name never reaches the file system.
         source = Path(tmp) / "upload.xlsx"
@@ -56,7 +56,7 @@ def run_audit(data, model):
         check_archive(source)
         out = Path(tmp) / "out"
         try:
-            result = audit(source, model, out)
+            result = audit(source, model, out, operator_model)
         except (OSError, ValueError, KeyError, ArithmeticError, SyntaxError, BadZipFile, IndexError):
             raise Refused(422, "Could not audit this workbook") from None
         review = (out / "upload.review.xlsx").read_bytes()
@@ -125,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.slots.acquire(blocking=False):
                 raise Refused(503, "Busy with other audits. Try again shortly.")
             try:
-                result = run_audit(data, self.server.model)
+                result = run_audit(data, self.server.model, self.server.operator_model)
             finally:
                 self.server.slots.release()
         except Refused as e:
@@ -149,18 +149,23 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
 
-def make_server(model, port=8765):
-    """Validate the model, then bind. Port 0 picks a free port (used by tests)."""
+def make_server(model, port=8765, operator_model=None):
+    """Validate the models, then bind. Port 0 picks a free port (used by tests)."""
     load_auditor(model)
+    if operator_model is not None:
+        from .operators import load
+
+        load(Path(operator_model))
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
     server.model = Path(model)
+    server.operator_model = None if operator_model is None else Path(operator_model)
     server.slots = threading.BoundedSemaphore(2)
     return server
 
 
-def serve(model: Path, port: int = 8765):
-    server = make_server(model, port)
+def serve(model: Path, port: int = 8765, operator_model: Path | None = None):
+    server = make_server(model, port, operator_model)
     print(f"Cellf demo on http://127.0.0.1:{server.server_address[1]}/  (Ctrl+C to stop)")
     try:
         server.serve_forever()

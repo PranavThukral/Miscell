@@ -221,8 +221,12 @@ def load_auditor(model):
     return network, threshold, network.w.shape[1] == len(EXTENDED_NAMES) + 1
 
 
-def audit(source, model, out):
+def audit(source, model, out, operator_model=None):
     network, threshold, extended = load_auditor(model)
+    if operator_model is not None:
+        from .operators import load
+
+        operator_net, operator_cut = load(Path(operator_model))
     book = read_book(source)
     rows = extract(book, extended=extended)
     scores = predict(rows, network)
@@ -253,12 +257,32 @@ def audit(source, model, out):
         unsupported=unknown,
         findings=findings,
     )
+    marked_keys = flagged
+    if operator_model is not None:
+        from .operator_review import review
+
+        extra = review(book, operator_net, operator_cut)
+        result["operator"] = dict(
+            threshold=operator_cut,
+            findings=[
+                dict(
+                    sheet=k[0],
+                    address=k[1],
+                    observed=book.get(k),
+                    **extra[k],
+                    base_score=scores.get(k),
+                    base_flagged=k in flagged,
+                )
+                for k in sorted(extra, key=lambda k: (-extra[k]["score"], k))
+            ],
+        )
+        marked_keys = sorted(set(flagged) | set(extra))
     out.mkdir(parents=True, exist_ok=True)
     marked = out / (source.stem + ".review.xlsx")
     report = out / (source.stem + ".json")
     if report.exists() or marked.exists():
         raise FileExistsError("Audit output exists. Choose a new output directory.")
-    highlight(source, marked, flagged)
+    highlight(source, marked, marked_keys)
     if read_book(marked) != book:
         raise ValueError("Unexpected formula or value change in highlighted copy")
     engine.dump(report, result)

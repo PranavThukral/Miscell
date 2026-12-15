@@ -28,6 +28,15 @@
     <thead><tr><th>Cell</th><th>Anomaly score</th><th>Evidence</th><th>Current</th><th>Neighbours suggest</th><th>Dependents</th></tr></thead>
     <tbody id="findings"></tbody>
   </table>
+  <div id="operator" hidden>
+    <h3>Operator network</h3>
+    <p id="operator-summary"></p>
+    <p class="note">A second network predicts the operator of each copied run from its heading and surroundings, separately from the anomaly score above. It flags a whole run only when every copy uses the same operator and the averaged prediction confidently names another. The proposed formula is a suggestion. Cellf never edits the workbook.</p>
+    <table>
+      <thead><tr><th>Cell</th><th>Operator score</th><th>Why</th><th>Current</th><th>Proposed operator</th><th>Proposed formula (not applied)</th><th>Anomaly score</th></tr></thead>
+      <tbody id="operator-findings"></tbody>
+    </table>
+  </div>
   <h3>Not scored</h3>
   <p id="unsupported-none">All detected candidates were scored.</p>
   <ul id="unsupported"></ul>
