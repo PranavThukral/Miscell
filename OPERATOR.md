@@ -14,8 +14,9 @@ stress or labeled-book number has been looked at.
   `cellf/operator_features.py` at `63edf83` with Windows (CRLF) line endings, the bytes
   of the collecting checkout. The training checkout uses those same bytes locally.
 - **Selection** (validation only). Chosen: rate 0.05, cap 32, synthetic rows on,
-  11 epochs, seed 17. Worst-seed layout-averaged share of stored-operator wins across
-  the eight recipes ranged from 0.253 to 0.307 at their calibrated cutoffs.
+  11 epochs, seed 17. Its worst-seed layout-averaged share of validation runs whose
+  stored operator wins was 0.292 at the calibrated cutoff. The other seven recipes
+  scored 0.232 to 0.284. These are weak-label figures, not error-detection accuracy.
 
 ## The question
 
