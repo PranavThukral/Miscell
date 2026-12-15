@@ -1,7 +1,21 @@
 # Operator network
 
-Status: **not yet trained on real data.** No result in this file comes from the corpus.
-This page records what is ready, what was checked and what is still needed.
+Status: **recipe chosen on real validation data; training in progress.** No test,
+stress or labeled-book number has been looked at.
+
+## Run v2 progress
+
+- **Collection.** `collect` ran on the machine with the corpus. Its `data.npz`
+  (sha256 `079eaa67e6612f15a6b5066cace6a1b6976f6496ccc740da3b770cb328285ae8`) and
+  `collect.json` were copied here. 10,544 layouts (8,398 train, 1,058 validation,
+  1,088 test). All 566 masking checks gave identical inputs.
+- **Feature code.** `collect.json` records feature hash
+  `a1b9db43dbd0cbfe8573ac66f7d359455e37a63941265879771b9058fcd67be7`. That is
+  `cellf/operator_features.py` at `63edf83` with Windows (CRLF) line endings, the bytes
+  of the collecting checkout. The training checkout uses those same bytes locally.
+- **Selection** (validation only). Chosen: rate 0.05, cap 32, synthetic rows on,
+  11 epochs, seed 17. Worst-seed layout-averaged share of stored-operator wins across
+  the eight recipes ranged from 0.253 to 0.307 at their calibrated cutoffs.
 
 ## The question
 
