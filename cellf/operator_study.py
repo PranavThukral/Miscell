@@ -114,12 +114,15 @@ def _observe(job):
     layout = entry["actual_layout"]
     x, y = _sample(rows, f"{SALT}:{layout}")
     found = operators.runs(rows)
+    # Single cells also receive a unique group ID. Count copies separately
+    # from the stricter uniform runs of at least three used for prediction.
+    sizes = Counter(o.group for o in rows.values() if o.group is not None)
     result = dict(
         layout=layout,
         split=split,
         observations=len(rows),
         by_operator=np.bincount([o.label for o in rows.values()], minlength=len(OPS)).tolist(),
-        grouped=sum(o.group is not None for o in rows.values()),
+        grouped=sum(n for n in sizes.values() if n > 1),
         runs=len(found),
         run_cells=sum(len(k) for k, _ in found.values()),
         x=x,
