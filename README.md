@@ -2,6 +2,10 @@
 
 Cellf learns to rank suspicious spreadsheet cells. Desktop Excel performs the training math. Python extracts features, runs the training loop, checks the results, and scores other workbooks with the exported weights. The [trained workbook](checkpoints/context-89/Cellf.xlsx) and [round log](checkpoints/context-89/results.json) work offline.
 
+The [architecture study](RESEARCH.md) compares a 101-input model and a shared encoder that also reads peers and formula dependencies. The refined 101-input model reached 71.2% precision and 81.9% recall on the familiar 14-file benchmark. On independent Enron errors it found part of 15 of 35 incidents and only 29 of 724 listed cells. The [aggregate results](checkpoints/architecture.json) include all four frozen comparisons. The default stays unchanged.
+
+For the copied-error demo, run `python -m cellf serve --model checkpoints/clean-101/model.json`. Upload [OneError.xlsx](examples/OneError.xlsx), then [RepeatedError.xlsx](examples/RepeatedError.xlsx). To try the graph experiment, use `--model checkpoints/contrast/model.json`. The [study](RESEARCH.md) explains why both networks can miss a whole column.
+
 ## Try it locally
 
 From this project's root, install the package with `python -m pip install -e .`. Run `python -m cellf serve --model cellf/assets/context-model.json` and open http://127.0.0.1:8765/ on this computer. Click the sample button or drop an XLSX file, review the ranked cells and download the highlighted copy. Ctrl+C stops the server. Uploads use temporary local files that are removed after each request. Use trusted files only. This is a local demo with a 20 MiB upload limit.
