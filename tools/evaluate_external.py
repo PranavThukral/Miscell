@@ -87,13 +87,65 @@ def summarize(rows):
 
 
 def _score(job):
-    item, net, cut, mode = job
+    item, net, cut, mode, direct, siblings = job
+    rows = augmented.extract(item.book, extended=mode)
+    scores = pipeline.predict(rows, net)
+    fixed_rows = (
+        augmented.extract(item.corrected, extended=mode) if item.corrected is not None else {}
+    )
+    corrected = pipeline.predict(fixed_rows, net) if fixed_rows else None
+    if direct is not None and item.book != direct.book:
+        raise ValueError("Info1 labels must refer to the same input workbook")
+    result = measure(item, scores, cut, corrected)
+    counts = result[1]
+    if corrected is not None:
+        pairs = {
+            (k, f)
+            for inc in item.incidents
+            if len(inc.cells) == len(inc.fixed)
+            for k, f in zip(inc.cells, inc.fixed, strict=True)
+        }
+        for key, fixed in pairs:
+            if scores.get(key) is not None and corrected.get(fixed) is not None:
+                counts["paired_identical_inputs"] += int(
+                    rows[key].values == fixed_rows[fixed].values
+                )
+                counts["paired_score_fell"] += int(scores[key] > corrected[fixed])
+    if siblings:
+        # Use the actual other versions. Changing only one formula would lose context.
+        for book, keys in siblings:
+            other = augmented.extract(book, extended=mode)
+            after = pipeline.predict(other, net)
+            for key in keys:
+                counts["aligned"] += 1
+                if scores.get(key) is None or after.get(key) is None:
+                    continue
+                counts["paired_scored"] += 1
+                counts["paired_identical_inputs"] += int(rows[key].values == other[key].values)
+                counts["paired_score_fell"] += int(scores[key] > after[key])
+                counts["paired_fault_only"] += int(scores[key] >= cut > after[key])
+                counts["paired_fixed_flag"] += int(after[key] >= cut)
+    return result, (measure(direct, scores, cut) if direct is not None else None)
 
-    def score(book):
-        return pipeline.predict(augmented.extract(book, extended=mode), net)
 
-    corrected = score(item.corrected) if item.corrected is not None else None
-    return measure(item, score(item.book), cut, corrected)
+def siblings_for(item, versions):
+    """Different unmarked contents in another version are inferred fixes, not clean labels."""
+    matches = defaultdict(list)
+    for key, value in item.fixes.items():
+        for name in item.attrs["versions"]:
+            other = versions[name]
+            if other.group != item.group:
+                raise ValueError("Different student")
+            if (
+                other.book.get(key) == value
+                and key not in other.errors
+                and item.book.get(key) != value
+            ):
+                matches[name].append(key)
+                break
+        else:
+            raise ValueError("Missing source for inferred fix")
+    return [(versions[name].book, keys) for name, keys in matches.items()]
 
 
 def check_external(items, provenance, benchmark_layouts):
@@ -141,10 +193,26 @@ def run(folder, external, out, workers):
         for name in ("enron-errors", "info1"):
             items = list(read_external(name, external).values())
             check_external(items, provenance, benchmark_layouts)
-            jobs = ((i, net, cut, mode) for i in items)
-            measured = list(pool.map(_score, jobs))
+            # Also report the selected versions with their original labels alone.
+            # Inherited labels assume that an unchanged cell still has the same fault.
+            direct = read_external(name, external, merge=False) if name == "info1" else {}
+            if direct:
+                check_external(direct.values(), provenance, benchmark_layouts)
+            jobs = (
+                (
+                    i,
+                    net,
+                    cut,
+                    mode,
+                    direct[i.attrs["kept_version"]] if direct else None,
+                    siblings_for(i, direct) if direct else [],
+                )
+                for i in items
+            )
+            measured, original = zip(*pool.map(_score, jobs), strict=True)
             row = summarize(measured)
             if name == "info1":
+                row["direct_labels_only"] = summarize(original)
                 by_semester = defaultdict(list)
                 for entry in measured:
                     by_semester[entry[0].split("/")[1]].append(entry)

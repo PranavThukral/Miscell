@@ -8,6 +8,7 @@ from .features import extract as base_extract
 
 TABLE = "table"
 PATTERNS = "patterns"
+ROLES = "roles"
 
 
 def modules(extended):
@@ -21,6 +22,10 @@ def modules(extended):
         from . import formula_patterns, numeric_patterns
 
         return tables, structure, formula_patterns, numeric_patterns
+    if extended == ROLES:
+        from . import exceptions, relations
+
+        return *modules(PATTERNS), exceptions, relations
     raise ValueError(f"Unknown feature schema: {extended}")
 
 

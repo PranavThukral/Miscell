@@ -347,7 +347,7 @@ def waterfill(counts, budget, cap=PER_BOOK):
 
 def synthetic_training(count, *, seed=SEED, extended=True):
     """One positive, its exact control, and hard negatives from each generated exercise."""
-    from .augmented import extract
+    from .augmented import PATTERNS, ROLES, extract
     from .synthetic import generate
 
     xs, ys = [], []
@@ -365,6 +365,9 @@ def synthetic_training(count, *, seed=SEED, extended=True):
             raise ValueError("Duplicate generated exercise")
         seen.add(digest)
         clean = extract(case.clean, extended=extended)
+        # Choose the same controls in a paired comparison. Extra evidence in the
+        # wider schema must not change which labeled examples enter either fit.
+        selection = extract(case.clean, extended=PATTERNS) if extended == ROLES else clean
         bad = extract(case.book, keys={case.target}, extended=extended)
         if any(case.target not in rows or not rows[case.target].supported for rows in (clean, bad)):
             raise ValueError(f"Unsupported generated target in {case.family}")
@@ -376,7 +379,7 @@ def synthetic_training(count, *, seed=SEED, extended=True):
         for is_formula in (True, False):
             options = [(k, r) for k, r in others if (r.kind == "formula") == is_formula]
             exceptions = [r for k, r in options if k in case.exceptions]
-            prefer = [r for _, r in options if r.reasons or r.get("aggregate")]
+            prefer = [r for k, r in options if selection[k].reasons or r.get("aggregate")]
             pool = exceptions or prefer or [r for _, r in options]
             if pool:
                 xs.append(pool[rng.integers(len(pool))].values)
