@@ -20,7 +20,7 @@ cellf = "cellf.cli:main"
 packages = ["cellf"]
 
 [tool.setuptools.package-data]
-cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/*.json", "assets/*.mjs", "web_assets/*"]
+cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/train_calc.py", "assets/*.json", "assets/*.mjs", "web_assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

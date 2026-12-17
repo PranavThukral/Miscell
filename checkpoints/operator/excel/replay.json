@@ -1,0 +1,61 @@
+{
+  "reference_sha256": "47bf0933fc4a007e8efffc6a28a481290ea33f4a429db28578fafa1f80e5fcf0",
+  "reference_engine": "LibreOffice Calc",
+  "threshold": 0.93,
+  "data_sha256": "079eaa67e6612f15a6b5066cace6a1b6976f6496ccc740da3b770cb328285ae8",
+  "training": {
+    "engine": "Excel",
+    "template": "operator.xlsx",
+    "parameters": 4260,
+    "examples": 50171,
+    "by_operator": {
+      "+": 9333,
+      "-": 15109,
+      "*": 15547,
+      "/": 10182
+    },
+    "batch_size": 32,
+    "batches": 1568,
+    "epochs": 11,
+    "rate": 0.05,
+    "power": 1.0,
+    "seed": 17,
+    "updates": 17248,
+    "seconds": 216.8304421,
+    "loss": [
+      0.6357573425938248,
+      0.5098135667372035,
+      0.48091032913850407,
+      0.45759992169115377,
+      0.4358125012518981,
+      0.41680365301358957,
+      0.3997216843815017,
+      0.38562867322626626,
+      0.3721912626444724,
+      0.3603307276386705,
+      0.3492672036415901
+    ],
+    "max_abs_difference": {
+      "hidden": 3.6637359812630166e-15,
+      "output": 3.4416913763379853e-15,
+      "loss": 9.992007221626409e-16,
+      "probabilities": 1.27675647831893e-15
+    }
+  },
+  "excel_workbook_sha256": "49a4c60d4db1cce6b21b13c49b580c7cb30a14600f99411897788fe290e16ee4",
+  "excel_model_sha256": "7bb447ee51c3b2ef9e6174fdabb90fe0c89bb71a979d9a2508fd8afa7833840a",
+  "max_weight_difference": {
+    "w": 3.3306690738754696e-15,
+    "v": 7.105427357601002e-15
+  },
+  "validation": {
+    "runs": 4394,
+    "changed_decisions": 0,
+    "max_probability_difference": 4.884981308350689e-15
+  },
+  "test": {
+    "runs": 5177,
+    "changed_decisions": 0,
+    "max_probability_difference": 5.218048215738236e-15
+  }
+}

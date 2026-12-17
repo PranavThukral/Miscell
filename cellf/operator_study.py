@@ -58,6 +58,31 @@ def feature_code():
     return pretrain.digest(Path(operator_features.__file__))
 
 
+def matching_source(content, expected):
+    """Accept the recorded checkout's line endings, never different feature logic."""
+    lf = content.replace(b"\r\n", b"\n")
+    return any(hashlib.sha256(b).hexdigest() == expected for b in (lf, lf.replace(b"\n", b"\r\n")))
+
+
+def verify_package(folder, record, provenance_sha, cut):
+    from . import operator_features
+
+    frozen, collection = record["frozen"], record["collection"]
+    if (
+        collection["provenance_sha256"] != provenance_sha
+        or collection["data_sha256"] != frozen["data_sha256"]
+        or collection["feature_code_sha256"] != frozen["feature_code_sha256"]
+        or not matching_source(
+            Path(operator_features.__file__).read_bytes(), frozen["feature_code_sha256"]
+        )
+        or pretrain.digest(folder / "model.json") != frozen["model_sha256"]
+        or record["model_sha256"] != frozen["model_sha256"]
+        or pretrain.digest(folder / "Cellf.xlsx") != record["workbook_sha256"]
+        or cut != frozen["threshold"]
+    ):
+        raise ValueError("Inputs or checkpoint do not match the frozen run")
+
+
 def _sample(rows, seed_text):
     """At most PER_RUN copies per run and PER_LAYOUT distinct rows per workbook."""
     rng = np.random.default_rng(int(hashlib.sha256(seed_text.encode()).hexdigest()[:16], 16))
