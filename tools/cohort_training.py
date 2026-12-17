@@ -23,7 +23,7 @@ def example(seed, *, holdout=False):
         source[:, 2] = np.floor(x * 6) + 1
         source[:, 3] = 1 + np.cos(x * 3.5) ** 2
 
-    def table(fault=None, *, spike=False):
+    def table(fault=None, *, spike=False, site=choice):
         offset = int(rng.integers(1, 5))
         start = int(rng.integers(3, 10))
         vals = source.copy()
@@ -42,7 +42,7 @@ def example(seed, *, holdout=False):
             if not holdout
             else [(1, 2, "+"), (3, 0, "-"), (3, 2, "/"), (4, 5, "*"), (7, 6, "+"), (8, 1, "-")]
         )
-        mark = 4 + choice
+        mark = 4 + site
         extra = int(rng.integers(0, 11)) if rng.random() < 0.4 else 10
 
         def letter(c):
@@ -100,9 +100,17 @@ def example(seed, *, holdout=False):
         profile = cohort.Profile(book, cache)
         return profile, profile.index["Data", f"{letter(mark)}{start}"]
 
-    peers = [table(rng.choice(FAULTS) if rng.random() < 0.15 else None)[0] for _ in range(13)]
+    # A peer can make an independent mistake anywhere in its calculations.
+    peer_sites = np.random.default_rng([seed, 1]).integers(0, 6, 13)
+    peers = [
+        table(rng.choice(FAULTS) if rng.random() < 0.15 else None, site=int(site))[0]
+        for site in peer_sites
+    ]
+    state = rng.bit_generator.state
     clean, _ = table(spike=holdout)
-    changed, mark = table(kind)
+    if holdout:
+        rng.bit_generator.state = state
+    changed, mark = table(kind, spike=holdout)
     return peers, clean, changed, mark, str(kind)
 
 

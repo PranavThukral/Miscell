@@ -1,0 +1,29 @@
+{
+  "training": {
+    "engine": "Excel",
+    "parameters": 265,
+    "examples": 5297,
+    "positives": 256,
+    "batch_size": 32,
+    "epochs": 6,
+    "rate": 0.15,
+    "updates": 1896,
+    "seconds": 5.3902319,
+    "loss": [
+      0.39410292585526085,
+      0.31076353010967517,
+      0.28708162556824923,
+      0.2722071396169884,
+      0.26156433650482297,
+      0.25534029255107893
+    ],
+    "max_abs_difference": {
+      "hidden": 1.2212453270876722e-15,
+      "output": 1.3322676295501878e-15,
+      "loss": 2.220446049250313e-16,
+      "scores": 3.3306690738754696e-16
+    }
+  },
+  "families": 256,
+  "workbook_sha256": "00ab4f6780d3eed99c1cfc80f653d9bae58166d0756760feded5b6a3ee6d91a4"
+}

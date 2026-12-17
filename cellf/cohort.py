@@ -69,11 +69,19 @@ def _formula(value):
 
 def _signature(book):
     # Formula/data clones count once even when a file name or sheet name changes.
-    digest = hashlib.sha256()
-    for cells in sorted(book.values(), key=repr):
-        digest.update(repr(cells).encode())
-        digest.update(b"\0")
-    return digest.hexdigest()
+    sheets = defaultdict(list)
+    for (sheet, addr), value in book.items():
+        if type(value) is float and value.is_integer():
+            value = int(value)
+        sheets[sheet].append((addr, value))
+    digests = []
+    for cells in sheets.values():
+        hasher = hashlib.sha256()
+        for cell in sorted(cells):
+            hasher.update(repr(cell).encode())
+            hasher.update(b"\0")
+        digests.append(hasher.digest())
+    return hashlib.sha256(b"".join(sorted(digests))).hexdigest()
 
 
 @dataclass
@@ -92,18 +100,21 @@ class Series:
 class Profile:
     def __init__(self, book, numbers, names=None):
         self.book = book
-        self.numbers = numbers
+        self.numbers = {
+            k: v
+            for k, v in numbers.items()
+            if k in book and type(v) in (int, float) and math.isfinite(v)
+        }
         self.signature = _signature(book)
         self.sheets = {s.casefold(): s for s, _ in book}
         self.names = {name.casefold(): ref for name, ref in (names or {}).items()}
         self.columns = []
         self.index = {}
+        self._patterns = {}
         self.blocks = defaultdict(list)
         self.scalars = set()
         groups = defaultdict(list)
-        for (s, k), v in numbers.items():
-            if type(v) not in (int, float) or not math.isfinite(v):
-                continue
+        for (s, k), v in self.numbers.items():
             r, c = formulas.split_address(k)
             groups[s, c].append((r, (s, k), v))
         for (s, c), cells in sorted(groups.items()):
@@ -115,9 +126,7 @@ class Profile:
                         self._column(s, c, cells[start:i])
                     start = i
         self.scalars = {
-            format(float(v), ".6g")
-            for k, v in numbers.items()
-            if k not in self.index and type(v) in (int, float)
+            format(float(v), ".6g") for k, v in self.numbers.items() if k not in self.index
         }
 
     def _column(self, s, c, items):
@@ -133,6 +142,40 @@ class Profile:
             self.index[k] = len(self.columns)
         self.blocks[s, series.row, len(keys)].append(len(self.columns))
         self.columns.append(series)
+
+    def pattern(self, col):
+        """Whole-run expression shape, independent of units and absolute position."""
+        if col.keys[0] in self._patterns:
+            return self._patterns[col.keys[0]]
+        result = self._pattern(col)
+        self._patterns[col.keys[0]] = result
+        return result
+
+    def _pattern(self, col):
+        if col.fraction == 0:
+            return ("literal",)
+        if col.fraction < 0.95:
+            return None
+        template = None
+        for key in col.keys:
+            value = self.book.get(key)
+            if not _formula(value):
+                return None
+            location = formulas.split_address(key[1])
+            parsed = formulas.parse(value, *location)
+            if not parsed.supported or not parsed.refs:
+                return None
+            # A numeric constant alone changing does not establish an error.
+            expr = tuple(
+                ("ref", token.ref.relative(*location))
+                if token.ref
+                else (token.kind, "" if token.kind == "num" else token.value)
+                for token in parsed.items
+            )
+            if template is not None and template != expr:
+                return None
+            template = expr
+        return template
 
     def sources(self, j):
         series = self.columns[j]
@@ -168,16 +211,56 @@ class Profile:
 
 
 def unique(target, peers):
-    seen = {target.signature}
+    # There is no reliable way to tell which saved result is fresh. Discard
+    # the whole group of clones on conflicting caches, regardless of file order.
+    seen = {target.signature: None}
     for p in peers:
-        if p.signature not in seen:
-            seen.add(p.signature)
-            yield p
+        previous = seen.setdefault(p.signature, p)
+        if (
+            previous is not None
+            and previous is not p
+            and (previous.numbers != p.numbers or previous.names != p.names)
+        ):
+            seen[p.signature] = None
+    yield from (p for p in seen.values() if p is not None)
 
 
-def describe(target, peers):
+def _template_votes(target, cols, matches):
+    """Require a common footprint. Never vote on a gap introduced by an extra column."""
+    own = [target.pattern(col) for col in cols]
+    votes = [Counter() for _ in own]
+    offsets = [col.col - cols[0].col for col in cols]
+    for peer, _, group in matches:
+        if [col.col - group[0].col for col in group] != offsets:
+            continue
+        other = [peer.pattern(col) for col in group]
+        # While checking a column, use only *other* calculations as anchors.
+        # Three repetitions of the same expression still count as one anchor.
+        common = Counter(a for a, b in zip(own, other) if a and a == b and a != ("literal",))
+        if len(common) < 3:
+            continue
+        mismatches = sum(bool(a.fraction) != bool(b.fraction) for a, b in zip(cols, group))
+        for i, (a, b) in enumerate(zip(own, other)):
+            if not a or not b or len(common) - int(a == b and common[a] == 1) < 3:
+                continue
+            if mismatches > int(bool(cols[i].fraction) != bool(group[i].fraction)):
+                continue
+            votes[i][b] += 1
+    return [
+        (
+            sum(counts.values()),
+            counts[a],
+            max((v for k, v in counts.items() if k != a and k != ("literal",)), default=0),
+        )
+        for a, counts in zip(own, votes)
+    ]
+
+
+def describe(target, peers, *, templates=False):
     peers = sorted(unique(target, peers), key=lambda p: p.signature)
     for (s, r, n), indices in target.blocks.items():
+        if len(indices) > 128:
+            continue
         cols = [target.columns[i] for i in indices]
         exact = {c.exact for c in cols if len(set(c.shape)) >= 4}
         if len(exact) < 2:
@@ -190,7 +273,7 @@ def describe(target, peers):
         for p in peers:
             best = None
             for (_, _, size), ids in p.blocks.items():
-                if size != n:
+                if size != n or len(ids) > 128:
                     continue
                 other = [p.columns[i] for i in ids]
                 common = len(exact.intersection(c.exact for c in other))
@@ -203,7 +286,7 @@ def describe(target, peers):
         # Retain close matches to the whole table. Three common profiles beat
         # a match on two standard progress/ratio columns shared by other scenarios.
         best_count = max(hits for _, hits, _ in matches)
-        cutoff = max(2, min(best_count, max(3, math.ceil(best_count * 0.65))))
+        cutoff = min(best_count, max(3, math.ceil(best_count * 0.65)))
         closer = [row for row in matches if row[1] >= cutoff]
         if len(closer) >= MIN_PEERS:
             matches = closer
@@ -212,11 +295,17 @@ def describe(target, peers):
             p_shape.update(set(c.shape for c in other))
             p_exact.update(set(c.exact for c in other))
             scalars.update(p.scalars)
+        patterns = _template_votes(target, cols, matches) if templates else None
         for pos, j in enumerate(indices):
             col = cols[pos]
 
             def neighbor_votes(other):
                 # Offset slots by consensus of flanking anchors, allowing gaps.
+                # A unique exact run across an insertion already has a counterpart.
+                if len(other) != len(cols) and len(lookup.get(col.exact, ())) == 1:
+                    same = [c for c in other if c.exact == col.exact]
+                    if len(same) == 1:
+                        return same[0]
                 votes = Counter()
                 for b, alt in enumerate(other):
                     for a in lookup.get(alt.exact, ()):
@@ -238,11 +327,18 @@ def describe(target, peers):
             proposed = Counter(c.exact for c in typical).most_common(1)[0]
             expected = next(c for c in typical if c.exact == proposed[0])
             delta = np.abs(col.vector - expected.vector)
+            scale = col.scale / expected.scale
+            if not math.isfinite(scale) or scale <= 0:
+                continue
             runs, constants = target.sources(j)
+            template_votes = patterns[pos] if patterns else (0, 0, 0)
             yield (
                 j,
                 dict(
                     peers=len(matches),
+                    template_peers=template_votes[0],
+                    template_agree=template_votes[1],
+                    template_alternative=template_votes[2],
                     varying=len(set(col.shape)) >= 4,
                     similarity=sum(common / len(exact) for _, common, _ in matches) / len(matches),
                     align=len(alternatives),
@@ -262,7 +358,58 @@ def describe(target, peers):
                     scalars=len(constants),
                     fraction=col.fraction,
                     peers_calculated=sum(c.fraction >= 0.9 for c in typical),
-                    scale=col.scale / expected.scale,
+                    scale=scale,
                     inputs=runs,
                 ),
             )
+
+
+def rule(x, score, cut):
+    """Abstain on ambiguous matches and on likely propagated disagreements."""
+    if (
+        x.get("template_alternative", 0) >= max(MIN_PEERS, 0.8 * x.get("template_peers", 0))
+        and not x.get("template_agree")
+        and (not x["fraction"] or not x["typical"])
+    ):
+        return "template"
+    if not x["varying"] or x["votes"] < max(MIN_PEERS, 0.45 * x["align"]):
+        return None
+    if x["fraction"] == 0:
+        if (
+            x["typical"]
+            and x["exact_votes"] >= MIN_PEERS
+            and x["exact"] >= MIN_PEERS
+            and x["peers_calculated"] >= 0.9 * x["votes"]
+            and score >= cut
+        ):
+            return "typed"
+        return None
+    if x["fraction"] < 0.6 or x["rare_shape"] or x["exact"] >= 2:
+        return None
+    if x["typical"]:
+        # A difference in scale can preserve an entire normalized curve.
+        # Require direct evidence in other columns, and exempt decimal unit changes.
+        log = abs(math.log10(max(1e-16, x["scale"])))
+        if (
+            x["exact_votes"] >= max(MIN_PEERS, 0.75 * x["align"])
+            and x["upstream"]
+            and not x["rare_value"]
+            and not x["rare_scalar"]
+            and abs(log - round(log)) > 0.025
+        ):
+            return "scale"
+        return None
+    if not x["rare_value"] and x["peak"] > 0.01 and score >= cut:
+        return "shape"
+    return None
+
+
+def assess(target, peers, net, cut):
+    evidence = dict(describe(target, peers, templates=True))
+    if not evidence:
+        return {}
+    scores = net.forward(np.asarray([vector(x) for x in evidence.values()], float))[2]
+    return {
+        j: (x, float(score), rule(x, score, cut))
+        for (j, x), score in zip(evidence.items(), scores, strict=True)
+    }
