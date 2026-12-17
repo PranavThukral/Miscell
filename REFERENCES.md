@@ -29,3 +29,33 @@ python -m cellf rollups target.xlsx --out outputs/rollup-review
 The command writes a report and highlighted copy. It only considers unweighted additions of individual cells from at least two other sheets. It uses static rules, reads no cached results and changes no formulas. Eligible formulas still need comparable calculations elsewhere. A silent report provides no assurance that the workbook is correct.
 
 This restriction was chosen after examining the unlisted flags. In the [retrospective comparison](checkpoints/rollups.json), the narrower check retained all 446 detections in the targeted generated set. It removed all 306 unlisted flags on the labeled books. On the 92 public layouts, it flagged no originals but detected just two isolated edits and zero repeated edits. The restriction excludes many common references. Keep it for investigating multi-sheet sums only.
+
+## Looking at the source cells
+
+Suppose a report usually reads each cell of a data sheet once. One copied column accidentally reads the next column instead. The formulas agree down the whole column, but a source column now has two readers and another has none. The [mapping check](cellf/mapping.py) looks for that gap and overlap, or a reference extending past the aligned rows. It needs a regular pattern on the same pair of sheets. Repeated offsets, small tables and deliberate many-to-one lookups can leave too little evidence.
+
+Use `python -m cellf rollups target.xlsx --include-links --out outputs/link-review` to include this rule. The review shows which check raised each flag. Link findings can appear when the count of eligible sums is zero. Neither check changes any formulas.
+
+The first 92 public layouts were available during development. The mapping rule found nine repeated edits there without flagging any original. For a second test, we chose one eligible original on each of 469 other layouts before scoring. We screened 4,479 layouts outside the first reserve, the clean-101 training layouts, the benchmark splits and known external exclusions. The single-cell edit and the whole-run edit shift the same cross-sheet reference onto another occupied cell. This is deliberately narrow. A layout fingerprint cannot exclude every near-duplicate.
+
+The [transfer report](checkpoints/reference-transfer.json) preserves the results from `5a832fa` and includes every selected book, even when no check could compare it.
+
+- The broad rule detected 92 of 469 repeated changes and had 2,364 flags in 82 original books.
+- The mapping rule detected 44 of 469 repeated changes. It caught every edited cell in each of those 44 runs and flagged no other cells. Across the entire sample this was only 392 of 7,810 edited cells. It raised no flags on the 469 originals, on the isolated edits or on the 123 previously labeled workbooks. The original workbooks do not have complete labels, and zero flags on a labeled book also means zero detected faults.
+- The optional combination of sums and mappings found 45 repeated changes, with four pre-existing flags in two originals. Seven of the eight cases found by the sum rule were also found by the mapping rule.
+- The sample was concentrated in one source. Mapping recovered 43 of 422 Enron cases, one of 25 FUSE cases and none of 22 Sheetpedia cases. This is insufficient evidence for a reliable cross-domain claim.
+
+The principal gap is a run that is the only calculation of its kind. The next experiment should give the checker independent evidence about which input belongs there. One option is to use a known-good version supplied by the workbook owner. Measure alerts on intentional changes as well as recovery on documented repairs, splitting whole workbook histories before tuning.
+
+## Reproduce the studies
+
+The commands below require the local research, external labels, decoded workbook cache and clean-101 training provenance. The first study uses generated data only. Use fresh output paths. The second and third use the frozen algorithm and paired inputs. The last two commands select and score the other public layouts. The selection stays local. Only aggregate reports enter Git.
+
+```
+python -m tools.study_reconcile --out outputs/recheck/totals
+python -m tools.study_consolidation --out outputs/recheck/consolidation.json
+python -m tools.real_reference_study --out outputs/recheck/public.json
+python -m tools.study_rollups --out outputs/recheck/rollups.json
+python -m tools.reference_transfer --prepare --selection outputs/recheck/selection.json
+python -m tools.reference_transfer --selection outputs/recheck/selection.json --out outputs/recheck/transfer.json
+```

@@ -16,7 +16,7 @@ Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`
 
 When at least three other authors independently solved the same task with the same inputs, use `python -m cellf peers target.xlsx --peers other-solutions --out outputs/peer-review`. Exclude every version by the target author from that folder. This command compares stored numeric columns, writes a highlighted copy and reports coverage. It found 810 of 4,201 listed errors on the second assignment and failed two of its three evaluation criteria. See the [protocol and results](COHORT.md) before using it. The upload demo and ordinary audit are unchanged.
 
-For one workbook that adds up multiple sheets, `python -m cellf rollups target.xlsx --out outputs/rollup-review` runs a separate experimental rule and writes a highlighted copy. See the [cross-sheet experiments](REFERENCES.md) for the limits on real files.
+For one workbook that adds up multiple sheets, `python -m cellf rollups target.xlsx --out outputs/rollup-review` runs a separate experimental rule and writes a highlighted copy. Add `--include-links` to check for gaps and duplicate references in repeated cross-sheet calculations. This extra check found 44 of 469 planted run errors on real layouts and no confirmed errors on the labeled benchmarks. See the [cross-sheet experiments](REFERENCES.md) for the limitations.
 
 ### Optional operator network
 
