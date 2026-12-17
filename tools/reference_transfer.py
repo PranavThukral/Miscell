@@ -151,14 +151,20 @@ def run(selection, out, workers):
         for k, uid in saved["selected"].items()
     ]
     totals = defaultdict(lambda: defaultdict(Counter))
+    sources = defaultdict(lambda: defaultdict(Counter))
     with ProcessPoolExecutor(max_workers=workers) as pool:
         rows = pool.map(_score, groups, chunksize=2)
         reported = reported_faults()
-        for scores, kind in rows:
+        for (scores, kind), (_, records) in zip(rows, groups, strict=True):
+            dataset = records[0]["source"].replace("\\", "/").split("/")[0]
+            if dataset not in ("enron", "fuse", "sheetpedia", "euses"):
+                dataset = "other"
             for name, methods in scores.items():
                 for m, c in methods.items():
                     totals[name][m].update(c)
                     totals[name + "_" + kind][m].update(c)
+                    if name == "repeated":
+                        sources[dataset][m].update(c)
     if hashes() != stamp:
         raise ValueError("Detector changed")
     result = dict(
@@ -168,6 +174,7 @@ def run(selection, out, workers):
         screened=saved["screened"],
         selected=len(groups),
         mapping_on_known_errors=reported,
+        repeated_by_source=sources,
         results=totals,
     )
     _save(out, result)
