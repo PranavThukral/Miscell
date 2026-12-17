@@ -111,6 +111,10 @@ The next experiment should keep one shared network with a training objective tha
 
 The current models are review aids. A file with no warnings can still contain serious errors.
 
+## Follow-up on 16 December
+
+The [operator experiment](OPERATOR.md) implements the masked arithmetic prediction as an optional separate network. It resolves the copied sales example. The [real-label comparison](checkpoints/operator/paired.json) shows no improvement in real detection. The [aligned corrections](checkpoints/operator/edits.json) explain the mismatch between that demonstration and the recorded edits. A [reference experiment](OPERATOR.md#a-different-question-for-the-next-model) then tested whether nearby context helps recover one hidden input column. The result warrants a test across distinct template families before designing another network.
+
 ## Reproduction
 
 The two demo files and archived weights work offline. After installing the project and test dependencies as described in [README](README.md), run these checks from the project root. Pick fresh output paths on reruns.

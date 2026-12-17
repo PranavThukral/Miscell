@@ -1,15 +1,14 @@
 # Operator network
 
-Status: **trained, frozen and evaluated on real data (run v2). The labeled-book check
-(Zhang test books, Enron Errors, Info1) has not been run yet.** It needs data that only
-the corpus machine has. See "Still to do".
+The second network found 75 of 92 deliberately copied operator mistakes. It added zero flags on three datasets with real labels. Keep it optional. The [paired results](checkpoints/operator/paired.json) distinguish a run the model checked from a cell it could never flag.
 
-In short: on generated stress books, the operator network finds 75 of 77 columns where
-the same wrong operator was copied down, which the base detector misses entirely, and it
-raised no flag on 145 clean books. On real test workbooks it flags more stored runs than
-the validation target allowed (2.5% against 1%), so the cutoff did not carry over
-cleanly. Stored operators are weak labels, so none of the real-data figures below
-measure error-detection accuracy.
+Try the demonstration with both models from the repository root.
+
+```powershell
+python -m cellf serve --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json
+```
+
+Open http://127.0.0.1:8765/ and upload [OneError.xlsx](examples/OneError.xlsx), then [RepeatedError.xlsx](examples/RepeatedError.xlsx). The operator section shows zero eligible runs in the first and one run of seven cells in the second. The highlighted copy preserves every formula.
 
 ## The question
 
@@ -25,7 +24,7 @@ three or more copies confidently prefers another operator, the run is flagged.
 `079eaa67e6612f15a6b5066cace6a1b6976f6496ccc740da3b770cb328285ae8`) and `collect.json`
 were copied to the training machine. They hold numeric features only.
 
-- 10,544 workbook layouts: 8,398 train, 1,058 validation, 1,088 test.
+- The 10,544 layouts split into 8,398 train, 1,058 validation and 1,088 test. Only 2,837 training layouts supplied eligible simple arithmetic formulas. These counts describe the operator model alone.
 - Sampled formula rows: 62,125 train, 8,827 validation, 8,959 test.
 - Uniform copied runs: 30,894 train, 4,394 validation, 5,177 test.
 - 2,048 generated books gave 15,368 extra training rows. Enron and overlapping external
@@ -48,7 +47,7 @@ other seven scored 0.232 to 0.284.
 
 ## Training in LibreOffice Calc
 
-Desktop Excel was not available, so headless LibreOffice Calc ran the same template,
+The original training machine used headless LibreOffice Calc 24.2 with the shared template,
 `cellf/assets/operator.xlsx`. The template's own formulas did every forward, gradient
 and update step. NumPy replayed every update and would have stopped on any difference
 above 1e-6.
@@ -56,7 +55,7 @@ above 1e-6.
 - 17,248 updates of batch 32 over 11 epochs, 50,171 examples, 19.8 minutes.
 - Largest differences between Calc and NumPy: 2.8e-15 (hidden weights), 7.3e-15
   (output weights), 9.4e-16 (loss), 1.6e-15 (live probabilities).
-- The packaged `results.json` records `"engine": "LibreOffice Calc"`.
+- The packaged [results](checkpoints/operator/results.json) record `"engine": "LibreOffice Calc"`.
 
 ## Freeze note (run v2)
 
@@ -64,7 +63,7 @@ The model below is frozen. It was chosen and its cutoff set on validation only. 
 layout, stress case, labeled book or example was scored before this note was committed.
 
 - `model.json` sha256 `47bf0933fc4a007e8efffc6a28a481290ea33f4a429db28578fafa1f80e5fcf0`
-- trained workbook `Cellf.xlsx` sha256
+- original Calc export before metadata cleanup, sha256
   `3848dae52641c12d12a6f9b173f5742525f50b5582f0747488531a7421797d05`
 - `frozen.json` sha256 `254964776f62c7a99eea3d79dcf303b3943b49de26f39a0e6ef620b455827ea1`
 - engine LibreOffice Calc; seed 17, rate 0.05, cap 32, synthetic rows on, 11 epochs
@@ -75,6 +74,14 @@ layout, stress case, labeled book or example was scored before this note was com
   (0.89%), 14 layouts with any flag (4.8%), 31.3% of 13,182 swapped runs restored to
   their stored operator, 0.292 layout-averaged. Masked-operator accuracy on all
   validation runs was 0.830. These agree with stored operators, which are weak labels.
+
+The packaged [Calc workbook](checkpoints/operator/Cellf.xlsx) omits author and file location metadata and has its own hash in the results. The freeze was committed at `a705621` before scoring the test split.
+
+## Desktop Excel reproduction
+
+Using the archived rows, seed, order, learning rate and cutoff, Windows Excel trained all 4,260 parameters again from the initial weights. The 128 inputs feed 32 tanh units and four softmax outputs. Excel performed 17,248 updates in 216.8 seconds. NumPy replayed the same training steps. The largest absolute difference between the Excel and Calc weights was 7.11e-15. At the frozen cutoff, all 4,394 validation and 5,177 test decisions matched. The replay tolerance was 1e-9 and the largest probability difference was 5.22e-15.
+
+Open the [Excel export](checkpoints/operator/excel/Cellf.xlsx) to inspect the formulas. The [Excel weights](checkpoints/operator/excel/model.json) and [comparison](checkpoints/operator/excel/replay.json) sit separately from the original Calc checkpoint. The paired audit used the original frozen weights throughout.
 
 ## Results on test layouts (weak labels)
 
@@ -114,6 +121,8 @@ isolated fault and the same fault copied down a run.
 - Isolated faults never form a uniform run, so the operator network does not look at
   them. The base detector already finds them.
 
+The operator model raised zero flags anywhere in the 328 clean copies. The target was in an eligible run in 145 of them. Of the 92 injected operator errors, 15 fell outside its scope, two were missed and 75 were caught.
+
 ## Examples
 
 Audited with `checkpoints/clean-101` plus `--operator-model checkpoints/operator/model.json`:
@@ -125,81 +134,61 @@ Audited with `checkpoints/clean-101` plus `--operator-model checkpoints/operator
   flags only G8.
 - **Campus.xlsx:** no operator flags.
 
-## Negative results
+## What happened on real errors
 
-- The cutoff chosen on validation flagged 2.5 times as many stored test runs as it
-  allowed for validation, and 7.0% of test workbooks instead of at most 5%.
-- Agreement with stored operators fell from 0.830 on validation to 0.647 on test.
-  Test layouts may differ more from training than validation layouts do.
-- The network adds nothing for copied faults other than a wrong arithmetic operator.
+The [paired evaluation](tools/evaluate_operator_pair.py) verified the model, workbook, feature source, split and training provenance. It reproduced the archived baseline and scored the union of both networks' flags at their existing cutoffs. The original and combined scores were identical.
 
-## Assumptions
+| Corpus | Labeled cells | Base hits | In a supported operator run | Operator flags |
+|---|---:|---:|---:|---:|
+| Zhang, 14 workbooks | 1,028 | 842 | 0 | 0 |
+| Enron Errors, 29 workbooks | 724 | 29 | 7 | 0 |
+| Info1, 80 student submissions | 4,992 | 5 | 0 | 0 |
 
-- **Calc stood in for Excel.** The plan was desktop Excel. This run used
-  LibreOffice Calc 24.2 with the same template. NumPy parity is what makes either one
-  trustworthy, and it held to 7e-15. Report this checkpoint as trained in LibreOffice
-  Calc.
-- **Features were computed on two platforms.** Training and validation rows come from
-  the Windows collection unchanged. Stress cases and examples were featurized on Linux.
-  Regenerating the generated training rows on Linux gave identical labels and inputs
-  that differed by at most 1.5e-16 in 5 of 128 columns, which is floating-point noise.
-- The feature hash check compares file bytes. On a checkout with LF line endings the
-  hash is `d3fe571a…`, not `a1b9db43…`. Re-running `collect` or `train` from such a
-  checkout needs a fresh collection.
+Zhang had 341 unmatched flags on annotated sheets, giving 71.2% precision and 81.9% recall. This benchmark has informed earlier development. The two independent sources have partial labels. Cellf found at least one affected cell in 15 of 35 Enron incidents and 2 of 127 Info1 blocks. Their precision is unknown. Repeated errors can produce hundreds of labels within one incident.
 
-## Still to do
+The second network checked 240, 117 and 38 uniform runs respectively. Just seven labeled cells appeared in those runs. All seven disagreed with the predicted operation below the cutoff. A lower cutoff could draw attention to those cells. Each documented correction changed references while retaining the original operator.
 
-**Labeled books.** It needs files that exist only on the corpus
-machine:
+The [repair analysis](checkpoints/operator/edits.json) aligned 638 Enron cells and 1,718 Info1 cells with a corrected version. No single operator substitution in a supported two-reference formula matched a corrected relative template. This check uses aligned cells only. It measures whether this model can express the recorded edit. A different expression might also work. The labels and corrections were used only after freezing.
 
-- `outputs/research/`: `zhang-pinned.zip`, `xlsx.mjs` and `locked-split.json` if
-  present
-- `outputs/external/`: `labels.jsonl`, `incidents.jsonl`, `leakage.json` and the
-  archives under `downloads/` (`enron-errors.zip`, `Error_ENRON.zip`, `Info1.zip`)
-- `outputs/robust/final/provenance.json`
-- `outputs/robust/clean-start/provenance.json`
+## A different question for the next model
 
-On that machine, after pulling this branch, it is one plain Python command with no
-Excel:
+Can we infer which column a formula should read? An [offline experiment](tools/masked_reference.py) hides the first moving same-row reference throughout a vertical run of at least three copies. It ranks nearby columns using a linear model trained in NumPy. This study leaves the app and both neural networks unchanged.
 
-```powershell
-python -m tools.evaluate_operator_pair --out outputs/operator/pair.json
-```
+A candidate must lie within eight columns, hold a number or formula in three sampled rows and remain unused by the visible operands. The original column and at least one rival must qualify. This left 5,546 of 25,796 supported validation runs. A cap of 16 examples per layout yielded 15,542 training examples across 2,629 layouts and 2,194 validation examples across 363 layouts. Each training layout contributes equal weight.
+
+Averaging by layout, distance and direction alone recovered the stored column 60.12% of the time. Adding context such as headings, cell types and other operands reached 62.15%. The paired gain was 2.03 percentage points with a 95% bootstrap interval of 0.32 to 3.73 points over 2,000 resamples of whole layouts. Pooled agreement was 57.61%. The [report](checkpoints/operator/masked-reference.json) contains both denominators. The stored column can itself be wrong. This measures reconstruction under restricted conditions. Only training and validation layouts were read.
+
+Before using this in an audit, group near-duplicate templates into families and check the effect on new families. Then measure how often the system flags correct formulas and finds independently documented reference mistakes. A new external test is needed for any approach developed after this diagnosis.
 
 ## Reproduce
 
+Offline checks need the repository and test dependencies.
+
 ```powershell
-$env:OPENBLAS_NUM_THREADS = "1"
-# On the corpus machine (needs no spreadsheet):
-python -m cellf.operator_study collect --out outputs/operator/v2 --workers 8
-# Anywhere with data.npz, collect.json and the same feature file bytes:
-python -m cellf.operator_study select --out outputs/operator/v2 --workers 4
-$env:CELLF_SPREADSHEET = "calc"   # leave unset for desktop Excel
-python -m cellf.operator_study train --out outputs/operator/v2
-# Commit the freeze note here.
-python -m cellf.operator_study evaluate --out outputs/operator/v2 --workers 4
-python -m cellf.operator_study package --out outputs/operator/v2 --dest checkpoints/operator
-python -m cellf audit examples/RepeatedError.xlsx --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json --out RepeatedError-audited.xlsx
+python -m pytest -q tests/test_operator_replay.py tests/test_repair_scope.py tests/test_masked_reference.py tests/test_evaluate_operator_pair.py tests/test_web.py
+python -m cellf audit examples/RepeatedError.xlsx --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json --out outputs/operator/example
 ```
 
-Checks after packaging: `python -m ruff check cellf tools tests` was clean and
-`python -m pytest -q` gave 324 passed and 19 skipped on Linux. The skips are desktop
-Excel and browser tests.
+The following commands need the [local corpus caches](RESEARCH.md#reproduction). Use fresh destinations. The Excel replay needs the exact original collected rows. It verifies the archived source hash with either Windows or Unix line endings. Fresh experiments should collect, select and train with the same source file bytes.
 
-## What changed on this branch
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:CELLF_SPREADSHEET = "excel"
+python -m tools.replay_operator_excel --source outputs/operator/v2 --out outputs/operator/excel-check
+python -m tools.evaluate_operator_pair --out outputs/operator/pair-check.json
+python -m tools.repair_scope --out outputs/operator/edits-check.json
+python -m tools.masked_reference --out outputs/operator/column-check.json
+```
 
-- `CELLF_SPREADSHEET=calc` runs the training loop in headless LibreOffice Calc
-  ([cellf/assets/train_calc.py](cellf/assets/train_calc.py)). Desktop Excel stays the
-  default. Calc opens only a private copy of the template, with macros off.
-- `training.json` and `results.json` name the spreadsheet that trained the model.
-- A Calc parity test runs where LibreOffice and its Python bridge are installed. A test
-  checks that Excel stays the default.
-- `checkpoints/operator/` holds the frozen model, its trained workbook and results.
-- The default model and app behaviour are unchanged. The operator network runs only with
-  `--operator-model`.
+For a fresh run use the following sequence. Excel is the default. The optional Calc controller needs LibreOffice and its Python bridge. Both controllers open a private copy of the trusted training template. User and corpus workbooks are read statically.
 
-## Requests
-
-- `pyproject.toml` packages `assets/*.ps1` but not
-  `assets/*.py`. Add `assets/*.py` to package data if the Calc controller should work
-  from an installed copy rather than a checkout.
+```powershell
+$run = "outputs/operator/new"
+python -m cellf.operator_study collect --out $run --workers 8
+python -m cellf.operator_study select --out $run --workers 4
+$env:CELLF_SPREADSHEET = "calc"
+python -m cellf.operator_study train --out $run
+# Record the frozen model hash and cutoff before evaluation.
+python -m cellf.operator_study evaluate --out $run --workers 4
+python -m cellf.operator_study package --out $run --dest outputs/operator/new-package
+```

@@ -4,7 +4,7 @@ Cellf learns to rank suspicious spreadsheet cells. Desktop Excel performs the tr
 
 The [architecture study](RESEARCH.md) compares a 101-input model and a shared encoder that also reads peers and formula dependencies. The refined 101-input model reached 71.2% precision and 81.9% recall on the familiar 14-file benchmark. On independent Enron errors it found part of 15 of 35 incidents and only 29 of 724 listed cells. The [aggregate results](checkpoints/architecture.json) include all four frozen comparisons. The default stays unchanged.
 
-For the copied-error demo, run `python -m cellf serve --model checkpoints/clean-101/model.json`. Upload [OneError.xlsx](examples/OneError.xlsx), then [RepeatedError.xlsx](examples/RepeatedError.xlsx). To try the graph experiment, use `--model checkpoints/contrast/model.json`. The [study](RESEARCH.md) explains why both networks can miss a whole column.
+For the copied-error demo, run `python -m cellf serve --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json`. Upload [OneError.xlsx](examples/OneError.xlsx), then [RepeatedError.xlsx](examples/RepeatedError.xlsx). The second network highlights the seven repeated additions in H2 through H8 and proposes subtraction.
 
 ## Try it locally
 
@@ -13,6 +13,8 @@ From this project's root, install the package with `python -m pip install -e .`.
 Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`, then `outputs/demo/model.json`. A fresh checkout uses the bundled 89-input checkpoint. Supply `--model` to pick a specific file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
 
 ### Optional operator network
+
+The [operator study](OPERATOR.md) includes the frozen Calc run and its [desktop Excel reproduction](checkpoints/operator/excel/Cellf.xlsx). Both made the same decisions on 9,571 runs. The model found 75 of 92 generated repeated operator mistakes. Across the three real labeled datasets it added zero flags. Only seven labeled cells were in eligible runs, and all seven required a reference change. The web page, CLI and JSON report now show how many runs were actually checked.
 
 Add `--operator-model checkpoints/operator/model.json` to `audit` or `serve` to run a second network beside the anomaly model. It reads the heading and surroundings of each copied formula run and predicts whether the run should add, subtract, multiply or divide. A run is flagged only when it has at least three copies that all use the same operator and the prediction averaged over the run reaches the model's cutoff while naming a different operator. Every cell in the run is then flagged together, so a mistake repeated down a whole column can still surface.
 
