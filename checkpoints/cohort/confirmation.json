@@ -1,0 +1,162 @@
+{
+  "term": "WS1011",
+  "threshold": 0.5,
+  "sha256": {
+    "cohort.py": "75a2d8a9ca21d917b3f2ee1faaba9c3460c0b1e5693cda5fff2c79b55f01fad5",
+    "cohort_data.py": "412567f936452b22467ab7f46ef084d0e34a0cc331d33af294b9bc2729a88cac",
+    "cohort_training.py": "b9b0cbaba464d8d660b58fcf73f9a4622b3827ae76f03272645c38d672ce3794",
+    "external_labels.py": "4155ae101a79952b70f33d2a803a0cd5fcebb47a16683f77d51f118f6465cd11",
+    "formulas.py": "11f3d48d3e5cf5b830756decde0802a8a99401d548b3b6e9fed85e61fdf452a8",
+    "engine.py": "8b989aa4ecaaf6433d397b75450bc65627cf7627c15c84192a3239a223afad63",
+    "contrast.py": "cd86798196ae6b170d78daee568c932b96627901daf2ed6c1bb07180b25cedf6",
+    "pipeline.py": "52b1cd2ed134f7504e335acab9c60861ee9ce5cfb505f68440be0d57f5fa5223",
+    "study_cohort.py": "347bb8353787498d679d49c7749f63aeabd511956a2d74d1a428ff48e4c7e788",
+    "peer_cache.mjs": "bbbec36e5c9247a3cb26866a1fb25ba914cdf2674babd214e4d79c4310e1075a",
+    "clean-101/model.json": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
+    "cohort/model.json": "f0beb5760499ba09ec6ecbf3a9192d0495cb9e545ff2b2174859741be58474a6",
+    "cohort/Cellf.xlsx": "00ab4f6780d3eed99c1cfc80f653d9bae58166d0756760feded5b6a3ee6d91a4",
+    "cohort/training.json": "e149ccd5612ce26094ccaef3a81a650edce10505ee55cf048107d18cf7c762e4"
+  },
+  "description": "One independently supplied task per semester. Results use peer workbooks and stored values. Unlisted flags have unknown status.",
+  "results": {
+    "base": {
+      "books": 40,
+      "books_hit": 2,
+      "labels": 4201,
+      "hits": 5,
+      "unlisted": 146,
+      "flags": 151,
+      "blocks": 67,
+      "blocks_hit": 2,
+      "author_recall": 0.020122549019607843,
+      "cell_recall": 0.00119019281123542,
+      "confirmed_fraction": 0.033112582781456956
+    },
+    "peer": {
+      "books": 40,
+      "books_hit": 6,
+      "labels": 4201,
+      "hits": 810,
+      "unlisted": 1816,
+      "flags": 2626,
+      "blocks": 67,
+      "blocks_hit": 10,
+      "author_recall": 0.13719317356572258,
+      "cell_recall": 0.19281123542013806,
+      "confirmed_fraction": 0.30845392231530844
+    },
+    "union": {
+      "books": 40,
+      "books_hit": 7,
+      "labels": 4201,
+      "hits": 814,
+      "unlisted": 1957,
+      "flags": 2771,
+      "blocks": 67,
+      "blocks_hit": 11,
+      "author_recall": 0.15719317356572257,
+      "cell_recall": 0.1937633896691264,
+      "confirmed_fraction": 0.2937567665102851
+    },
+    "ungated_network": {
+      "books": 40,
+      "books_hit": 9,
+      "labels": 4201,
+      "hits": 1315,
+      "unlisted": 29692,
+      "flags": 31007,
+      "blocks": 67,
+      "blocks_hit": 15,
+      "author_recall": 0.1896084639244086,
+      "cell_recall": 0.3130207093549155,
+      "confirmed_fraction": 0.0424097784371271
+    },
+    "gate_without_network": {
+      "books": 40,
+      "books_hit": 6,
+      "labels": 4201,
+      "hits": 810,
+      "unlisted": 1816,
+      "flags": 2626,
+      "blocks": 67,
+      "blocks_hit": 10,
+      "author_recall": 0.13719317356572258,
+      "cell_recall": 0.19281123542013806,
+      "confirmed_fraction": 0.30845392231530844
+    },
+    "without_templates": {
+      "books": 40,
+      "books_hit": 6,
+      "labels": 4201,
+      "hits": 810,
+      "unlisted": 1816,
+      "flags": 2626,
+      "blocks": 67,
+      "blocks_hit": 10,
+      "author_recall": 0.13719317356572258,
+      "cell_recall": 0.19281123542013806,
+      "confirmed_fraction": 0.30845392231530844
+    },
+    "coverage": {
+      "books_with_comparisons": 36,
+      "aligned_series": 792,
+      "cells_in_aligned_series": 79992,
+      "labels_in_aligned_series": 3434,
+      "excluded_duplicates": 0
+    },
+    "by_reason": {
+      "shape_runs": 25,
+      "shape_cells": 2525,
+      "shape_hits": 810,
+      "scale_runs": 1,
+      "scale_cells": 101,
+      "scale_hits": 0
+    },
+    "author_recall_gain": 0.11707062454611473,
+    "authors_improved": 6,
+    "authors_worse": 1,
+    "bootstrap_95": {
+      "unit": "Authors conditional on fixed peer predictions. Draws with zero denominator excluded.",
+      "draws": 10000,
+      "seed": 17,
+      "cell_recall": [
+        0.03608174480350953,
+        0.44223054731588546
+      ],
+      "confirmed_fraction": [
+        0.08738699956952217,
+        0.7157001414427157
+      ],
+      "draws_with_flags": 10000,
+      "author_recall_gain": [
+        0.009754901960784313,
+        0.2370721677559913
+      ]
+    },
+    "passes_criteria": false
+  },
+  "matched_controls": {
+    "pairs": 512,
+    "clean_alarms": 18,
+    "clean_series_flagged": 20,
+    "changed_hits": 291,
+    "new_hits": 285,
+    "changed_other_flags": 10,
+    "without_templates_clean_alarms": 13,
+    "without_templates_hits": 75,
+    "rules_only_clean_alarms": 24,
+    "rules_only_hits": 291,
+    "operation_examples": 84,
+    "operation_hits": 43,
+    "wrong_input_examples": 92,
+    "wrong_input_hits": 56,
+    "hardcode_examples": 82,
+    "hardcode_hits": 49,
+    "shift_examples": 87,
+    "shift_hits": 56,
+    "omitted_examples": 72,
+    "omitted_hits": 35,
+    "wrong_sign_examples": 95,
+    "wrong_sign_hits": 52
+  }
+}

@@ -41,6 +41,16 @@ def main():
         type=Path,
         help="optional second network that checks copied runs for a different operator",
     )
+    peers = actions.add_parser(
+        "peers",
+        help="compare stored numeric series with independent solutions of the same task",
+    )
+    peers.add_argument("file", type=Path)
+    peers.add_argument(
+        "--peers", type=Path, required=True, help="folder of other authors' .xlsx solutions"
+    )
+    peers.add_argument("--model", type=Path, help="override the bundled peer network")
+    peers.add_argument("--out", type=Path, default=Path("outputs/peers"))
     web = actions.add_parser("serve", help="run the private local upload and review demo")
     web.add_argument("--model", type=Path, default=preferred)
     web.add_argument("--port", type=int, default=8765)
@@ -74,6 +84,43 @@ def main():
             print(
                 f"Development only  {m['tp']}/{m['labels']} labels found, {m['fp']} unmatched flags"
             )
+            print(f"Output in {args.out}")
+            return
+        if args.command == "peers":
+            from .peer_audit import MODEL, peer_audit
+
+            result = peer_audit(args.file, args.peers, args.out, args.model or MODEL)
+            used, cover = result["peers"], result["coverage"]
+            print(
+                f"{result['source']}  {used['used']}/{used['files']} peer files used "
+                f"({used['unreadable']} unreadable, {used['duplicates_excluded']} duplicates). "
+                f"Compared {cover['compared_series']}/{cover['series']} numeric series, "
+                f"{cover['cells_in_compared_series']}/{cover['stored_numbers']} stored numbers."
+            )
+            if "note" in cover:
+                print(f"Not checked: {cover['note']}")
+            if cover["formulas_without_saved_number"]:
+                print(
+                    f"Not checked: {cover['formulas_without_saved_number']} formulas "
+                    "have no saved result."
+                )
+            print(f"Flagged {len(result['findings'])} runs. No edits made.")
+            for item in result["findings"][:10]:
+                if item["reason"] == "template":
+                    support = (
+                        f"{item['peers_with_other_formula_pattern']}/"
+                        f"{item['peers_with_formula_vote']} matching peers share an alternative formula"
+                    )
+                else:
+                    support = (
+                        f"{item['peers_with_consensus_pattern']}/{item['peers_aligned']} "
+                        "aligned peers share the numeric pattern"
+                    )
+                method = f"score {item['score']:.4f}" if item["uses_score"] else "rule"
+                print(
+                    f"  {item['sheet']}!{item['range']}  {method}  "
+                    f"{item['explanation']} ({support})"
+                )
             print(f"Output in {args.out}")
             return
         if args.command == "serve":
