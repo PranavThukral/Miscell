@@ -48,6 +48,32 @@ def test_single_pointer_runs_are_excluded():
     assert rollups.review(b) == (set(), {})
 
 
+def test_link_option_catches_repeated_shift_even_when_there_are_no_totals(tmp_path, monkeypatch):
+    w = Workbook()
+    data = w.active
+    data.title = "Data"
+    report = w.create_sheet("Report")
+    for r in range(2, 8):
+        for c in "BCDE":
+            data[f"{c}{r}"] = r * ord(c)
+            col = "D" if c == "C" else c
+            report[f"{c}{r}"] = f"=Data!{col}{r}"
+    source = tmp_path / "Links.xlsx"
+    w.save(source)
+    assert not rollups.audit(source, tmp_path / "default")["findings"]
+    out = tmp_path / "with-links"
+    monkeypatch.setattr(
+        "sys.argv", ["cellf", "rollups", str(source), "--include-links", "--out", str(out)]
+    )
+    cli.main()
+    result = json.loads((out / "Links.rollups.json").read_bytes())
+    assert result["eligible"] == result["sum_flags"] == 0
+    assert result["flagged"] == result["link_flags"] == 6
+    assert {i["address"] for i in result["findings"]} == {f"C{r}" for r in range(2, 8)}
+    assert all(i["checks"] == ["link"] for i in result["findings"])
+    assert xlsx.read_book(out / "Links.rollups.xlsx") == xlsx.read_book(source)
+
+
 def test_cli_writes_separate_report_and_unchanged_formulas(tmp_path, monkeypatch, capsys):
     source = tmp_path / "Totals.xlsx"
     w = Workbook()

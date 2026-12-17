@@ -55,6 +55,11 @@ def main():
         "rollups", help="review repeated sums across sheets in a single workbook"
     )
     rollups.add_argument("file", type=Path)
+    rollups.add_argument(
+        "--include-links",
+        action="store_true",
+        help="also check repeated shifts in cross-sheet references",
+    )
     rollups.add_argument("--out", type=Path, default=Path("outputs/rollups"))
     web = actions.add_parser("serve", help="run the private local upload and review demo")
     web.add_argument("--model", type=Path, default=preferred)
@@ -94,9 +99,13 @@ def main():
         if args.command == "rollups":
             from . import rollups
 
-            report = rollups.audit(args.file, args.out)
+            report = rollups.audit(args.file, args.out, include_links=args.include_links)
             print(report["method"])
-            print(f"{report['eligible']} eligible formulas. {report['flagged']} flagged cells.")
+            print(f"{report['eligible']} eligible sums. {report['flagged']} flagged cells.")
+            if args.include_links:
+                print(
+                    f"{report['sum_flags']} sum flags and {report['link_flags']} link flags. Counts can overlap."
+                )
             print(report["limits"])
             for cell in report["findings"][:10]:
                 print(f"  {cell['sheet']}!{cell['address']}  {cell['evidence']}")

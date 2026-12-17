@@ -99,13 +99,14 @@ def _judge(book, sheets, family, part, e, D, home, cover, src_of):
     # Neighbours across the run must keep the dominant displacement.
     across = [(0, 1), (0, -1)] if axis == (1, 0) else [(1, 0), (-1, 0)]
     sides = [sum((h[0] + dr, h[1] + dc) in home for h in part) for dr, dc in across]
-    if axis is not None and e == axis or axis is not None and e == (-axis[0], -axis[1]):
+    if axis is not None and e in (axis, (-axis[0], -axis[1])):
         # A slip along the run: only the ends move, so the run must be long and
         # framed on both sides by runs that read the cells it skipped and stop
         # before the cell it adds.
         if n < 3 or min(sides) < n:
             return None
-        over = sum(a not in cover and a not in set(expected) for a in actual)
+        expected_cells = set(expected)
+        over = sum(a not in cover and a not in expected_cells for a in actual)
         if hits + over < 1:
             return None
         what = "collides with a neighbour" if hits else "runs past the neighbours"

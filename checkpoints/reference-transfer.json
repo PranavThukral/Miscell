@@ -1,0 +1,527 @@
+{
+  "protocol": "Evaluate frozen source-mapping checks on public layouts with planted reference edits.\n\nThe initial 92-layout exercise uses only the modulo-ten reserve. This comparison uses\nthe other layouts outside clean-101 pretraining, the Zhang splits and external labels.\nReal layouts do not make injected edits real labels. No outcome changes eligibility.\n",
+  "sha256": {
+    "checkpoints/clean-101/model.json": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
+    "cellf/mapping.py": "713fd0f7a7396c5f605c55ba8a7a6b5f6c874353d4f5f06f952b6054cc61bbf4",
+    "cellf/consolidation.py": "03521635294405a50c63f2acd6de3828c76d244aec26778f875c2dea4ff7beeb",
+    "cellf/rollups.py": "4199c72c6bb4242adefdf2a95c3394096707b26988e98ece36857be05b970745",
+    "tools/real_reference_study.py": "0a79a474a57dd0563f816decd5bccf03b1696c4063a2633b00f78c74c04b16f8",
+    "tools/reference_transfer.py": "e60a826d4131fb4a9eb57b104568825bd189c6f7b5e59249e3f346ebd5a4aec9"
+  },
+  "selection_digest": "dd72b6d377c44decc61475fbb55b56b0b4e685751d1d7d4ceee7ea150fd4bd7a",
+  "screened": 4479,
+  "selected": 469,
+  "mapping_on_known_errors": {
+    "zhang": {
+      "books": 14,
+      "flagged_books": 0,
+      "labels": 1028,
+      "hits": 0,
+      "flags": 0
+    },
+    "enron-errors": {
+      "books": 29,
+      "flagged_books": 0,
+      "labels": 724,
+      "hits": 0,
+      "flags": 0
+    },
+    "info1": {
+      "books": 80,
+      "flagged_books": 0,
+      "labels": 4992,
+      "hits": 0,
+      "flags": 0
+    }
+  },
+  "repeated_by_source": {
+    "enron": {
+      "broad": {
+        "trials": 422,
+        "targets": 6906,
+        "original_alarms": 71,
+        "original_flags": 1558,
+        "total_flags": 2314,
+        "hits": 758,
+        "new_hits": 733,
+        "new_cases": 88,
+        "new_flags": 763,
+        "other_new_flags": 30,
+        "full_recovery": 88
+      },
+      "rollups": {
+        "trials": 422,
+        "targets": 6906,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 59,
+        "hits": 55,
+        "new_hits": 55,
+        "new_cases": 8,
+        "new_flags": 55,
+        "other_new_flags": 0,
+        "full_recovery": 8
+      },
+      "mapping": {
+        "trials": 422,
+        "targets": 6906,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 388,
+        "hits": 388,
+        "new_hits": 388,
+        "new_cases": 43,
+        "new_flags": 388,
+        "other_new_flags": 0,
+        "full_recovery": 43
+      },
+      "combined": {
+        "trials": 422,
+        "targets": 6906,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 401,
+        "hits": 397,
+        "new_hits": 397,
+        "new_cases": 44,
+        "new_flags": 397,
+        "other_new_flags": 0,
+        "full_recovery": 44
+      }
+    },
+    "fuse": {
+      "broad": {
+        "trials": 25,
+        "targets": 284,
+        "original_alarms": 7,
+        "original_flags": 562,
+        "total_flags": 576,
+        "hits": 14,
+        "new_hits": 14,
+        "new_cases": 3,
+        "new_flags": 15,
+        "other_new_flags": 1,
+        "full_recovery": 3
+      },
+      "rollups": {
+        "trials": 25,
+        "targets": 284,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "mapping": {
+        "trials": 25,
+        "targets": 284,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 4,
+        "hits": 4,
+        "new_hits": 4,
+        "new_cases": 1,
+        "new_flags": 4,
+        "other_new_flags": 0,
+        "full_recovery": 1
+      },
+      "combined": {
+        "trials": 25,
+        "targets": 284,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 4,
+        "hits": 4,
+        "new_hits": 4,
+        "new_cases": 1,
+        "new_flags": 4,
+        "other_new_flags": 0,
+        "full_recovery": 1
+      }
+    },
+    "sheetpedia": {
+      "broad": {
+        "trials": 22,
+        "targets": 620,
+        "original_alarms": 4,
+        "original_flags": 244,
+        "total_flags": 248,
+        "hits": 5,
+        "new_hits": 5,
+        "new_cases": 1,
+        "new_flags": 5,
+        "other_new_flags": 0,
+        "full_recovery": 1
+      },
+      "rollups": {
+        "trials": 22,
+        "targets": 620,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "mapping": {
+        "trials": 22,
+        "targets": 620,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "combined": {
+        "trials": 22,
+        "targets": 620,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      }
+    }
+  },
+  "results": {
+    "single": {
+      "broad": {
+        "trials": 469,
+        "targets": 469,
+        "original_alarms": 82,
+        "original_flags": 2364,
+        "total_flags": 2706,
+        "hits": 335,
+        "new_hits": 333,
+        "new_cases": 333,
+        "new_flags": 346,
+        "other_new_flags": 13,
+        "full_recovery": 333
+      },
+      "rollups": {
+        "trials": 469,
+        "targets": 469,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 25,
+        "hits": 21,
+        "new_hits": 21,
+        "new_cases": 21,
+        "new_flags": 21,
+        "other_new_flags": 0,
+        "full_recovery": 21
+      },
+      "mapping": {
+        "trials": 469,
+        "targets": 469,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "combined": {
+        "trials": 469,
+        "targets": 469,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 25,
+        "hits": 21,
+        "new_hits": 21,
+        "new_cases": 21,
+        "new_flags": 21,
+        "other_new_flags": 0,
+        "full_recovery": 21
+      }
+    },
+    "single_one_source_sheet": {
+      "broad": {
+        "trials": 401,
+        "targets": 401,
+        "original_alarms": 68,
+        "original_flags": 2255,
+        "total_flags": 2541,
+        "hits": 279,
+        "new_hits": 277,
+        "new_cases": 277,
+        "new_flags": 290,
+        "other_new_flags": 13,
+        "full_recovery": 277
+      },
+      "rollups": {
+        "trials": 401,
+        "targets": 401,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "mapping": {
+        "trials": 401,
+        "targets": 401,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "combined": {
+        "trials": 401,
+        "targets": 401,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      }
+    },
+    "repeated": {
+      "broad": {
+        "trials": 469,
+        "targets": 7810,
+        "original_alarms": 82,
+        "original_flags": 2364,
+        "total_flags": 3138,
+        "hits": 777,
+        "new_hits": 752,
+        "new_cases": 92,
+        "new_flags": 783,
+        "other_new_flags": 31,
+        "full_recovery": 92
+      },
+      "rollups": {
+        "trials": 469,
+        "targets": 7810,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 59,
+        "hits": 55,
+        "new_hits": 55,
+        "new_cases": 8,
+        "new_flags": 55,
+        "other_new_flags": 0,
+        "full_recovery": 8
+      },
+      "mapping": {
+        "trials": 469,
+        "targets": 7810,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 392,
+        "hits": 392,
+        "new_hits": 392,
+        "new_cases": 44,
+        "new_flags": 392,
+        "other_new_flags": 0,
+        "full_recovery": 44
+      },
+      "combined": {
+        "trials": 469,
+        "targets": 7810,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 405,
+        "hits": 401,
+        "new_hits": 401,
+        "new_cases": 45,
+        "new_flags": 401,
+        "other_new_flags": 0,
+        "full_recovery": 45
+      }
+    },
+    "repeated_one_source_sheet": {
+      "broad": {
+        "trials": 401,
+        "targets": 6841,
+        "original_alarms": 68,
+        "original_flags": 2255,
+        "total_flags": 2847,
+        "hits": 594,
+        "new_hits": 569,
+        "new_cases": 69,
+        "new_flags": 600,
+        "other_new_flags": 31,
+        "full_recovery": 69
+      },
+      "rollups": {
+        "trials": 401,
+        "targets": 6841,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "mapping": {
+        "trials": 401,
+        "targets": 6841,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 272,
+        "hits": 272,
+        "new_hits": 272,
+        "new_cases": 28,
+        "new_flags": 272,
+        "other_new_flags": 0,
+        "full_recovery": 28
+      },
+      "combined": {
+        "trials": 401,
+        "targets": 6841,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 272,
+        "hits": 272,
+        "new_hits": 272,
+        "new_cases": 28,
+        "new_flags": 272,
+        "other_new_flags": 0,
+        "full_recovery": 28
+      }
+    },
+    "single_multiple_sheets": {
+      "broad": {
+        "trials": 68,
+        "targets": 68,
+        "original_alarms": 14,
+        "original_flags": 109,
+        "total_flags": 165,
+        "hits": 56,
+        "new_hits": 56,
+        "new_cases": 56,
+        "new_flags": 56,
+        "other_new_flags": 0,
+        "full_recovery": 56
+      },
+      "rollups": {
+        "trials": 68,
+        "targets": 68,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 25,
+        "hits": 21,
+        "new_hits": 21,
+        "new_cases": 21,
+        "new_flags": 21,
+        "other_new_flags": 0,
+        "full_recovery": 21
+      },
+      "mapping": {
+        "trials": 68,
+        "targets": 68,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 0,
+        "hits": 0,
+        "new_hits": 0,
+        "new_cases": 0,
+        "new_flags": 0,
+        "other_new_flags": 0,
+        "full_recovery": 0
+      },
+      "combined": {
+        "trials": 68,
+        "targets": 68,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 25,
+        "hits": 21,
+        "new_hits": 21,
+        "new_cases": 21,
+        "new_flags": 21,
+        "other_new_flags": 0,
+        "full_recovery": 21
+      }
+    },
+    "repeated_multiple_sheets": {
+      "broad": {
+        "trials": 68,
+        "targets": 969,
+        "original_alarms": 14,
+        "original_flags": 109,
+        "total_flags": 291,
+        "hits": 183,
+        "new_hits": 183,
+        "new_cases": 23,
+        "new_flags": 183,
+        "other_new_flags": 0,
+        "full_recovery": 23
+      },
+      "rollups": {
+        "trials": 68,
+        "targets": 969,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 59,
+        "hits": 55,
+        "new_hits": 55,
+        "new_cases": 8,
+        "new_flags": 55,
+        "other_new_flags": 0,
+        "full_recovery": 8
+      },
+      "mapping": {
+        "trials": 68,
+        "targets": 969,
+        "original_alarms": 0,
+        "original_flags": 0,
+        "total_flags": 120,
+        "hits": 120,
+        "new_hits": 120,
+        "new_cases": 16,
+        "new_flags": 120,
+        "other_new_flags": 0,
+        "full_recovery": 16
+      },
+      "combined": {
+        "trials": 68,
+        "targets": 969,
+        "original_alarms": 2,
+        "original_flags": 4,
+        "total_flags": 133,
+        "hits": 129,
+        "new_hits": 129,
+        "new_cases": 17,
+        "new_flags": 129,
+        "other_new_flags": 0,
+        "full_recovery": 17
+      }
+    }
+  }
+}
