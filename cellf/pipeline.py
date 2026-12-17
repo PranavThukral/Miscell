@@ -259,11 +259,13 @@ def audit(source, model, out, operator_model=None):
     )
     marked_keys = flagged
     if operator_model is not None:
-        from .operator_review import review
+        from .operator_review import Coverage, review
 
-        extra = review(book, operator_net, operator_cut)
+        coverage = Coverage()
+        extra = review(book, operator_net, operator_cut, coverage=coverage)
         base_keys = set(flagged)
         result["operator"] = dict(
+            coverage=dict(coverage.counts),
             threshold=operator_cut,
             findings=[
                 dict(

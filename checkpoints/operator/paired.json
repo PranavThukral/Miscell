@@ -1,0 +1,328 @@
+{
+  "protocol": "Frozen weights and cutoffs, scored once. Union flags every cell either model flags. Zhang test: annotated sheets only. External corpora: listed cells and incidents only. Unlisted external cells and workbook versions may contain other errors.",
+  "base": {
+    "path": "checkpoints/clean-101/model.json",
+    "model_sha256": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
+    "threshold": 0.4831127043573133
+  },
+  "operator": {
+    "path": "checkpoints/operator/model.json",
+    "model_sha256": "47bf0933fc4a007e8efffc6a28a481290ea33f4a429db28578fafa1f80e5fcf0",
+    "threshold": 0.93,
+    "frozen_sha256": "372cfc326dc73a3b0040c26bcf4c2fb0d47b0c21e598d2eedf208430aae1e9b4",
+    "frozen_record": "results.json"
+  },
+  "locked_split_sha256": "533d929aaddbc5e99d0c5b64190e7c9868b93de056ce3e4bab45e9849a25d203",
+  "source_sha256": {
+    "provenance": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
+    "operator_provenance": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
+    "zhang_archive": "ffae05f75b3789cde8e98436b8ff87b455bb879490897408173cc692f3b7e109",
+    "external_labels": "5562c1a2da6312d3b838c672c8982306b7743efb2c177966f204937329b9f836",
+    "external_incidents": "7ec71fe5126ddf10eab2d787a9a282df77e5c5fd6b1346512638e1c4a92a42e7",
+    "external_leakage": "d2a7dacf3659b72e7f9711140a3619a1dee6d017ae12118b4beb4c44c4bf4600"
+  },
+  "base_reproduces_archive": true,
+  "zhang_test": {
+    "books": 14,
+    "groups": 14,
+    "labels": 1028,
+    "incidents": 0,
+    "base": {
+      "flags": 1183,
+      "hits": 842,
+      "recall": 0.8190661478599222,
+      "incidents_hit": 0,
+      "incident_recall": null,
+      "tp": 842,
+      "fp": 341,
+      "fn": 186,
+      "precision": 0.7117497886728656,
+      "f1": 0.7616463138851198
+    },
+    "operator": {
+      "flags": 0,
+      "hits": 0,
+      "recall": 0.0,
+      "incidents_hit": 0,
+      "incident_recall": null,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1028,
+      "precision": null,
+      "f1": 0.0
+    },
+    "union": {
+      "flags": 1183,
+      "hits": 842,
+      "recall": 0.8190661478599222,
+      "incidents_hit": 0,
+      "incident_recall": null,
+      "tp": 842,
+      "fp": 341,
+      "fn": 186,
+      "precision": 0.7117497886728656,
+      "f1": 0.7616463138851198
+    },
+    "by_kind": {
+      "formula": {
+        "labels": 205,
+        "base": 112,
+        "operator": 0,
+        "union": 112
+      },
+      "missing": {
+        "labels": 823,
+        "base": 730,
+        "operator": 0,
+        "union": 730
+      },
+      "serious": {
+        "labels": 95,
+        "base": 71,
+        "operator": 0,
+        "union": 71
+      }
+    },
+    "increment": {
+      "operator_flags": 0,
+      "overlap_flags": 0,
+      "operator_only_flags": 0,
+      "operator_only_hits": 0,
+      "operator_only_hit_rate": null,
+      "operator_only_incidents": 0,
+      "books_with_operator_flags": 0,
+      "books_with_added_hits": 0,
+      "books_with_added_false": 0
+    },
+    "regression": {
+      "base_hits_lost": 0,
+      "added_flags": 0,
+      "added_unconfirmed_flags": 0,
+      "precision_change": 0.0,
+      "f1_change": 0.0,
+      "precision_fell": false,
+      "f1_fell": false
+    },
+    "operator_coverage": {
+      "formulas": 2607,
+      "runs": 240,
+      "cells": 1891,
+      "disagreements": 34,
+      "confident_runs": 76,
+      "labeled_formulas": 6,
+      "labeled_in_run": 0,
+      "labeled_missed_by_base_in_run": 0,
+      "labeled_agree": 0,
+      "labeled_disagree": 0,
+      "labeled_disagree_below_cut": 0,
+      "books_with_runs": 10
+    },
+    "bootstrap_95": {
+      "base": {
+        "precision": [
+          0.3506250656330848,
+          0.9205605023326798
+        ],
+        "recall": [
+          0.5337470571748878,
+          0.9402472868410598
+        ],
+        "f1": [
+          0.4356080902207868,
+          0.9194486828398509
+        ]
+      },
+      "union": {
+        "precision": [
+          0.3506250656330848,
+          0.9205605023326798
+        ],
+        "recall": [
+          0.5337470571748878,
+          0.9402472868410598
+        ],
+        "f1": [
+          0.4356080902207868,
+          0.9194486828398509
+        ]
+      }
+    },
+    "scored": 22447,
+    "unsupported": 0,
+    "operator_flags_on_unscored": 0
+  },
+  "external": {
+    "enron-errors": {
+      "books": 29,
+      "groups": 29,
+      "labels": 724,
+      "incidents": 35,
+      "base": {
+        "flags": 839,
+        "hits": 29,
+        "recall": 0.04005524861878453,
+        "incidents_hit": 15,
+        "incident_recall": 0.42857142857142855,
+        "unlisted_flags": 810
+      },
+      "operator": {
+        "flags": 0,
+        "hits": 0,
+        "recall": 0.0,
+        "incidents_hit": 0,
+        "incident_recall": 0.0,
+        "unlisted_flags": 0
+      },
+      "union": {
+        "flags": 839,
+        "hits": 29,
+        "recall": 0.04005524861878453,
+        "incidents_hit": 15,
+        "incident_recall": 0.42857142857142855,
+        "unlisted_flags": 810
+      },
+      "by_kind": {
+        "blank": {
+          "labels": 157,
+          "base": 0,
+          "operator": 0,
+          "union": 0
+        },
+        "formula": {
+          "labels": 482,
+          "base": 28,
+          "operator": 0,
+          "union": 28
+        },
+        "missing": {
+          "labels": 1,
+          "base": 1,
+          "operator": 0,
+          "union": 1
+        },
+        "text": {
+          "labels": 24,
+          "base": 0,
+          "operator": 0,
+          "union": 0
+        },
+        "value": {
+          "labels": 60,
+          "base": 0,
+          "operator": 0,
+          "union": 0
+        }
+      },
+      "increment": {
+        "operator_flags": 0,
+        "overlap_flags": 0,
+        "operator_only_flags": 0,
+        "operator_only_hits": 0,
+        "operator_only_hit_rate": null,
+        "operator_only_incidents": 0,
+        "books_with_operator_flags": 0,
+        "books_with_added_hits": 0,
+        "books_with_added_false": 0
+      },
+      "regression": {
+        "base_hits_lost": 0,
+        "added_flags": 0,
+        "added_unconfirmed_flags": 0
+      },
+      "operator_coverage": {
+        "formulas": 2159,
+        "runs": 117,
+        "cells": 1798,
+        "disagreements": 19,
+        "confident_runs": 35,
+        "labeled_formulas": 9,
+        "labeled_in_run": 7,
+        "labeled_missed_by_base_in_run": 7,
+        "labeled_agree": 0,
+        "labeled_disagree": 7,
+        "labeled_disagree_below_cut": 7,
+        "books_with_runs": 15
+      }
+    },
+    "info1": {
+      "books": 80,
+      "groups": 80,
+      "labels": 4992,
+      "incidents": 127,
+      "base": {
+        "flags": 179,
+        "hits": 5,
+        "recall": 0.001001602564102564,
+        "incidents_hit": 2,
+        "incident_recall": 0.015748031496062992,
+        "unlisted_flags": 174
+      },
+      "operator": {
+        "flags": 0,
+        "hits": 0,
+        "recall": 0.0,
+        "incidents_hit": 0,
+        "incident_recall": 0.0,
+        "unlisted_flags": 0
+      },
+      "union": {
+        "flags": 179,
+        "hits": 5,
+        "recall": 0.001001602564102564,
+        "incidents_hit": 2,
+        "incident_recall": 0.015748031496062992,
+        "unlisted_flags": 174
+      },
+      "by_kind": {
+        "blank": {
+          "labels": 2,
+          "base": 0,
+          "operator": 0,
+          "union": 0
+        },
+        "formula": {
+          "labels": 4542,
+          "base": 1,
+          "operator": 0,
+          "union": 1
+        },
+        "missing": {
+          "labels": 448,
+          "base": 4,
+          "operator": 0,
+          "union": 4
+        }
+      },
+      "increment": {
+        "operator_flags": 0,
+        "overlap_flags": 0,
+        "operator_only_flags": 0,
+        "operator_only_hits": 0,
+        "operator_only_hit_rate": null,
+        "operator_only_incidents": 0,
+        "books_with_operator_flags": 0,
+        "books_with_added_hits": 0,
+        "books_with_added_false": 0
+      },
+      "regression": {
+        "base_hits_lost": 0,
+        "added_flags": 0,
+        "added_unconfirmed_flags": 0
+      },
+      "operator_coverage": {
+        "formulas": 2647,
+        "runs": 38,
+        "cells": 2622,
+        "disagreements": 33,
+        "confident_runs": 2,
+        "labeled_formulas": 11,
+        "labeled_in_run": 0,
+        "labeled_missed_by_base_in_run": 0,
+        "labeled_agree": 0,
+        "labeled_disagree": 0,
+        "labeled_disagree_below_cut": 0,
+        "books_with_runs": 33
+      }
+    }
+  }
+}

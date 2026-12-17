@@ -128,6 +128,12 @@ def summarize(rows, *, precision, kinds=None):
         ),
     )
     result["regression"] = regression(total, precision=precision)
+    if "scope_runs" in total:
+        result["operator_coverage"] = {
+            key.removeprefix("scope_"): val
+            for key, val in total.items()
+            if key.startswith("scope_")
+        }
     if precision:
         # Resample whole layouts, as in the recorded benchmark report.
         result["bootstrap_95"] = {
@@ -178,12 +184,28 @@ def _map(fn, jobs, workers):
         return list(pool.map(fn, jobs))
 
 
+def _operator(item, base, op, cut, review, sheets=None):
+    """Measure eligibility on the same calls and sheets that produce the actual flags."""
+    from cellf.operator_review import Coverage
+
+    scope = {}
+    if review is None:
+        coverage = Coverage(sheets=sheets, errors=item.errors, base=base)
+        flags = _review()(item.book, op, cut, coverage=coverage)
+        scope = {f"scope_{key}": value for key, value in coverage.counts.items()}
+        scope["scope_books_with_runs"] = int(coverage.counts["runs"] > 0)
+    else:
+        flags = review(item.book, op, cut)
+    return {k for k in flags if sheets is None or k[0] in sheets}, scope
+
+
 def _zhang(job):
     """Same base path as the recorded test report. Operator flags count on annotated sheets."""
     b, scores, cut, op, op_cut, review = job
     base = {k for k, p in zip(b.keys, scores, strict=True) if p >= cut}
-    extra = {k for k in review(b.item.book, op, op_cut) if k[0] in b.item.sheets}
+    extra, scope = _operator(b.item, base, op, op_cut, review, b.item.sheets)
     counts = pair_counts(b.item.errors, base, extra, serious=b.item.serious)
+    counts.update(scope)
     counts["scored"] = len(b.keys)
     counts["unsupported"] = len(b.unsupported)
     counts["operator_flags_on_unscored"] = len(extra - set(b.keys))
@@ -194,10 +216,10 @@ def _external(job):
     """Same base path as tools.evaluate_external. Flags count across the whole workbook."""
     item, net, cut, mode, op, op_cut, review = job
     scores = pipeline.predict(contrast.extract(item.book, extended=mode), net)
-    extra = set(review(item.book, op, op_cut))
-    counts = pair_counts(
-        item.errors, _flags(scores, cut), extra, incidents=[inc.cells for inc in item.incidents]
-    )
+    base = _flags(scores, cut)
+    extra, scope = _operator(item, base, op, op_cut, review)
+    counts = pair_counts(item.errors, base, extra, incidents=[inc.cells for inc in item.incidents])
+    counts.update(scope)
     counts["scored"] = sum(p is not None for p in scores.values())
     return item.group, counts
 
@@ -241,6 +263,15 @@ def reproduction(record, cut, zhang, external):
 
 def frozen_operator(model, cut, provenance_sha):
     """Check the operator's frozen record if the training run saved one."""
+    packaged = model.parent / "results.json"
+    if packaged.exists():
+        from cellf.operator_study import verify_package
+
+        record = json.loads(packaged.read_text(encoding="utf-8"))
+        verify_package(model.parent, record, provenance_sha, cut)
+        if pretrain.digest(model) != record["model_sha256"]:
+            raise ValueError("Operator weights differ from the packaged model")
+        return pretrain.digest(packaged)
     path = model.parent / "frozen.json"
     if not path.exists():
         return None
@@ -289,7 +320,6 @@ def run(
             f"No operator checkpoint at {operator}. Train and freeze it first, then run "
             f"python -m tools.evaluate_operator_pair --out {out} --operator-model {operator}"
         )
-    review = review or _review()
     hashes = dict(base=pretrain.digest(base), operator=pretrain.digest(operator))
     net, cut, mode = pipeline.load_auditor(base)
     op, op_cut = load_operator(operator)
@@ -351,6 +381,13 @@ def run(
             model_sha256=hashes["operator"],
             threshold=op_cut,
             frozen_sha256=operator_frozen,
+            frozen_record=(
+                "results.json"
+                if (operator.parent / "results.json").exists()
+                else "frozen.json"
+                if operator_frozen
+                else None
+            ),
         ),
         locked_split_sha256=split_sha,
         source_sha256=digests,

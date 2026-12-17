@@ -75,9 +75,12 @@ function render(name, result) {
 
 function renderOperator(operator) {
   if (!operator) return;
-  $("operator-summary").textContent =
-    `${operator.findings.length} cells in copied runs flagged at operator score ≥ ` +
-    `${operator.threshold.toFixed(4)}. Highlighted together with the cells above.`;
+  const {runs, cells, formulas} = operator.coverage;
+  $("operator-summary").textContent = runs
+    ? `Checked ${cells} cells in ${runs} copied ${runs === 1 ? "run" : "runs"}. ` +
+      `Flagged ${operator.findings.length} cells at a score of ${operator.threshold.toFixed(4)} or higher.`
+    : `Found ${formulas} supported arithmetic formulas. None formed a run of three or more copies ` +
+      "using the same operator, so the operator network did not score any cells.";
   const body = $("operator-findings");
   body.replaceChildren();
   for (const f of operator.findings) {
@@ -94,7 +97,7 @@ function renderOperator(operator) {
   }
   if (!operator.findings.length) {
     const row = document.createElement("tr");
-    cell(row, "No copied runs flagged.");
+    cell(row, runs ? "No copied runs flagged." : "No eligible runs.");
     body.appendChild(row);
   }
   $("operator").hidden = false;

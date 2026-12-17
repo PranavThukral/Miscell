@@ -1,36 +1,67 @@
 """Optional second network. Does a copied run use the operator its surrounding context predicts?"""
 
-from collections import defaultdict
+from collections import Counter
 
-import numpy as np
-
-MINIMUM_RUN = 3
+from .operators import averaged, flagged
 
 
-def review(book, net, cut):
+class Coverage:
+    """Count what the deployed review actually saw. Labels never enter prediction."""
+
+    def __init__(self, *, sheets=None, errors=None, base=()):
+        self.sheets = sheets
+        self.errors = None if errors is None else set(errors)
+        self.base = set(base)
+        self.counts = Counter(formulas=0, runs=0, cells=0, disagreements=0, confident_runs=0)
+        if errors is not None:
+            self.counts.update(
+                labeled_formulas=0,
+                labeled_in_run=0,
+                labeled_missed_by_base_in_run=0,
+                labeled_agree=0,
+                labeled_disagree=0,
+                labeled_disagree_below_cut=0,
+            )
+
+    def observe_formulas(self, rows):
+        for key in rows:
+            if self.sheets is None or key[0] in self.sheets:
+                self.counts["formulas"] += 1
+                if self.errors is not None and key in self.errors:
+                    self.counts["labeled_formulas"] += 1
+
+    def observe_run(self, members, disagrees, confident):
+        # A copy group is always confined to a single sheet.
+        if self.sheets is not None and members[0][0] not in self.sheets:
+            return
+        self.counts.update(
+            runs=1, cells=len(members), disagreements=int(disagrees), confident_runs=int(confident)
+        )
+        if self.errors is not None:
+            hits = self.errors.intersection(members)
+            self.counts["labeled_in_run"] += len(hits)
+            self.counts["labeled_missed_by_base_in_run"] += len(hits - self.base)
+            self.counts["labeled_disagree" if disagrees else "labeled_agree"] += len(hits)
+            if disagrees and not confident:
+                self.counts["labeled_disagree_below_cut"] += len(hits)
+
+
+def review(book, net, cut, *, coverage=None):
     """Flag every cell of a uniform run whose averaged prediction confidently names another operator."""
     from .operator_features import OPS, extract
 
     rows = extract(book)
-    runs = defaultdict(list)
-    for key, obs in rows.items():
-        if obs.group is not None:
-            runs[obs.group].append(key)
+    if coverage is not None:
+        coverage.observe_formulas(rows)
     flags = {}
-    for members in runs.values():
-        labels = {rows[k].label for k in members}
-        if len(members) < MINIMUM_RUN or len(labels) != 1:
-            continue
-        label = labels.pop()
-        if label not in range(len(OPS)):
-            continue
-        x = np.array([rows[k].values for k in members], dtype=float)
-        p = np.asarray(net.forward(x)[2], dtype=float).mean(axis=0)
+    for members, label, p in averaged(rows, net).values():
         winner = int(p.argmax())
-        if p[winner] < cut or winner == label:
+        if coverage is not None:
+            coverage.observe_run(members, winner != label, p[winner] >= cut)
+        if not flagged(p, label, cut):
             continue
         observed, proposed = OPS[label], OPS[winner]
-        for key in sorted(members):
+        for key in members:
             heading = rows[key].heading
             context = f"under the heading '{heading}'" if heading else "without a nearby heading"
             flags[key] = dict(

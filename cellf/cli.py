@@ -117,7 +117,11 @@ def main():
             )
         if "operator" in result:
             found = result["operator"]["findings"]
-            print(f"Operator network  {len(found)} cells in copied runs flagged. No edits made.")
+            scope = result["operator"]["coverage"]
+            print(
+                f"Operator network  Checked {scope['cells']} cells in {scope['runs']} copied runs. "
+                f"Flagged {len(found)} cells. No edits made."
+            )
             for item in found[:10]:
                 print(
                     f"  {item['sheet']}!{item['address']}  {item['score']:.4f}  "

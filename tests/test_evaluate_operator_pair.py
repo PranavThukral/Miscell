@@ -16,6 +16,26 @@ def _book(name, sheets, errors, serious=()):
     )
 
 
+@pytest.mark.parametrize("top", [0.8, 0.95])
+def test_live_coverage_filters_sheets_and_counts_below_cut(top):
+    item = _book(
+        "b", ["S"], {("S", "C1"): "formula", ("S", "C3"): "formula", ("S", "C7"): "missing"}
+    )
+    for sheet in ("S", "Other"):
+        for i in range(1, 4):
+            item.book[sheet, f"C{i}"] = f"=A{i}+B{i}"
+    item.book["S", "C6"] = "=A6+B6"
+    net = SimpleNamespace(forward=lambda x: (x, x, np.tile([1 - top, top, 0.0, 0.0], (len(x), 1))))
+    flags, counts = pair._operator(item, {("S", "C1")}, net, 0.9, None, item.sheets)
+    assert len(flags) == (3 if top >= 0.9 else 0)
+    assert counts["scope_formulas"] == 4
+    assert counts["scope_runs"] == 1 and counts["scope_cells"] == 3
+    assert counts["scope_labeled_formulas"] == counts["scope_labeled_in_run"] == 2
+    assert counts["scope_labeled_missed_by_base_in_run"] == 1
+    assert counts["scope_labeled_disagree"] == 2
+    assert counts["scope_labeled_disagree_below_cut"] == (2 if top < 0.9 else 0)
+
+
 def test_union_counts_base_operator_and_increment_on_annotated_cells():
     errors = {("S", "A1"): "formula", ("S", "A2"): "formula", ("S", "A3"): "missing"}
     base = {("S", "A1"), ("S", "B1")}

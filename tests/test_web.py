@@ -27,8 +27,8 @@ def server(tmp_path):
     yield from running(model)
 
 
-def running(model):
-    s = web.make_server(model, port=0)
+def running(model, operator_model=None):
+    s = web.make_server(model, port=0, operator_model=operator_model)
     t = threading.Thread(target=s.serve_forever, daemon=True)
     t.start()
     try:
@@ -61,6 +61,68 @@ def post(port, path, body=None, **headers):
 
 def upload(port, data):
     return post(port, "/audit", data, **{"Content-Type": "application/octet-stream"})
+
+
+def test_packaged_models_report_coverage_and_preserve_the_workbook(tmp_path):
+    from openpyxl import load_workbook
+
+    gen = running(Path("checkpoints/clean-101/model.json"), Path("checkpoints/operator/model.json"))
+    port = next(gen)
+    try:
+        for name, n, cells in (("OneError", 0, 0), ("RepeatedError", 1, 7)):
+            source = Path(f"examples/{name}.xlsx")
+            status, _, body = upload(port, source.read_bytes())
+            assert status == 200
+            result = json.loads(body)
+            op = result["operator"]
+            assert op["coverage"]["formulas"] == 7
+            assert (op["coverage"]["runs"], op["coverage"]["cells"]) == (n, cells)
+            assert {f["address"]: f["proposed_formula"] for f in op["findings"]} == {
+                f"H{i}": f"=F{i}-G{i}" for i in range(2, 2 + cells)
+            }
+            dest = tmp_path / source.name
+            dest.write_bytes(base64.b64decode(result["review"]))
+            assert read_book(dest) == read_book(source)
+            book = load_workbook(dest)
+            try:
+                highlighted = {
+                    cell.coordinate
+                    for row in book["Channel sales"]
+                    for cell in row
+                    if cell.fill.fgColor.rgb == "FFFFC857"
+                }
+                expected = {"H4", "G8"} if not n else {"G8"} | {f"H{i}" for i in range(2, 9)}
+                assert highlighted == expected
+            finally:
+                book.close()
+    finally:
+        gen.close()
+
+
+@pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+def test_browser_displays_when_operator_network_could_run():
+    from playwright.sync_api import sync_playwright
+
+    gen = running(Path("checkpoints/clean-101/model.json"), Path("checkpoints/operator/model.json"))
+    port = next(gen)
+    try:
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_page()
+            page.set_default_timeout(6500)
+            page.goto(f"http://127.0.0.1:{port}/")
+            page.locator("#file").set_input_files("examples/OneError.xlsx")
+            page.get_by_text("No eligible runs.", exact=True).wait_for()
+            assert "did not score" in page.locator("#operator-summary").inner_text()
+            page.locator("#file").set_input_files("examples/RepeatedError.xlsx")
+            page.get_by_text("=F2-G2", exact=True).wait_for()
+            assert (
+                "Checked 7 cells in 1 copied run." in page.locator("#operator-summary").inner_text()
+            )
+            assert page.locator("#operator-findings tr").count() == 7
+            browser.close()
+    finally:
+        gen.close()
 
 
 def test_static_pages_and_headers(server):
