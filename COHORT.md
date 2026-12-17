@@ -1,0 +1,12 @@
+# Comparing independently authored workbooks
+
+## Protocol fixed before the first experiment
+
+The original 90% goal means both cell precision and recall on ordinary unseen workbooks. A separate experiment asks whether multiple independent solutions to the same task can reveal mistakes repeated across a whole computation. Its results cannot establish the original goal.
+
+Use the two Info1 assignments separately. WS1314 is development. Hold WS1011 out of method selection. Both were previously scored by the single-workbook detector, so neither is a fresh external benchmark. Prior studies examined aggregate labels and some workbook structures. The comparison is conditional on a common task and matching input scenario. It is unsuitable for unrelated books.
+
+- Use one author at a time as the target. Match the previous benchmark's target version and count every merged label, including unsupported cells. For peers take the earliest successfully decoded version of each other author, selected by version alone. Exclude every version of the target author and exact duplicates. No corrected versions, published expected answers, annotations, file names or grades go into the detector. Read only workbook content and numeric results already saved in the files. No evaluation of untrusted formulas.
+- Freeze the algorithm, thresholds and any learned parameters in Git before computing the WS1011 detection results. Do not tune on WS1011. Compare to the archived clean-101 model at its published threshold. Report each detector alone. Count the share of listed cells found, the average of that share over authors, blocks with any hit, total flags, and flags absent from the lists. The fraction of flags with listed errors is a conservative measure of confirmation. True precision is unknown.
+- For a meaningful advance on this narrower task, require at least 50% listed-cell recall on WS1011, an improvement of at least 10 percentage points in mean author recall over clean-101, and at least half of flagged cells confirmed. This guards against flagging every row of one large table. Report all three even if the experiment fails. For any extra experiment inspired by WS1011 outcomes, treat both groups as development data.
+- Check for false alarms using matched clean controls and for target leakage with invariance tests. Report behavior when saved results are absent. The independent submissions can share mistakes. A stored result can be stale. A disagreement is evidence for review, never an automatic edit.
