@@ -1,0 +1,60 @@
+{
+  "method": "Post-evaluation. Aligned labeled cells only. Each tokenized formula is relative to its own location. Scope requires a uniform simple arithmetic run of at least three. A possible repair means at least one alternative operator exactly matches the corrected template. This does not establish semantic equivalence or model accuracy.",
+  "input_sha256": {
+    "labels.jsonl": "5562c1a2da6312d3b838c672c8982306b7743efb2c177966f204937329b9f836",
+    "incidents.jsonl": "7ec71fe5126ddf10eab2d787a9a282df77e5c5fd6b1346512638e1c4a92a42e7"
+  },
+  "corpora": {
+    "enron-errors": {
+      "cells": {
+        "books": 29,
+        "labels": 724,
+        "aligned": 638,
+        "in_scope": 7,
+        "aligned_in_scope": 7,
+        "possible_operator_repair": 0,
+        "possible_in_scope": 0,
+        "edit_reference_only": 47,
+        "edit_other_formula_edit": 354,
+        "edit_insert_formula": 147,
+        "edit_non_formula": 72,
+        "edit_same_template": 1,
+        "edit_remove_formula": 17,
+        "scope_reference_only": 7
+      },
+      "books_per_edit": {
+        "edit_reference_only": 15,
+        "edit_other_formula_edit": 8,
+        "edit_insert_formula": 2,
+        "edit_non_formula": 2,
+        "edit_same_template": 1,
+        "edit_remove_formula": 2
+      }
+    },
+    "info1": {
+      "cells": {
+        "books": 80,
+        "labels": 4992,
+        "aligned": 1718,
+        "in_scope": 0,
+        "aligned_in_scope": 0,
+        "possible_operator_repair": 0,
+        "possible_in_scope": 0,
+        "edit_other_formula_edit": 1504,
+        "edit_insert_formula": 202,
+        "edit_reference_only": 4,
+        "edit_unsupported": 1,
+        "edit_literal_only": 2,
+        "edit_non_formula": 5
+      },
+      "books_per_edit": {
+        "edit_other_formula_edit": 17,
+        "edit_insert_formula": 4,
+        "edit_reference_only": 1,
+        "edit_unsupported": 1,
+        "edit_literal_only": 2,
+        "edit_non_formula": 1
+      }
+    }
+  }
+}
