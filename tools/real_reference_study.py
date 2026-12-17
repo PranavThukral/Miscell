@@ -107,7 +107,7 @@ def inject(book, seed):
     return None
 
 
-def one(job):
+def select(job):
     layout, books = job
     for rec in sorted(books, key=lambda r: r["id"]):
         book = bulk.load_book(CACHE, rec)
@@ -116,36 +116,50 @@ def one(job):
         item = inject(book, int(layout, 16))
         if item is None:
             continue
-        edits, key, kind = item
-        before = flags(book)
-        single = paired(before, flags(book | {key: edits[key]}), {key})
-        repeated = paired(before, flags(book | edits), set(edits))
-        return single, repeated, kind
+        return book, *item
     return None
 
 
-def run(out, workers):
-    if out.exists():
-        raise FileExistsError(out)
-    stamp = hashes()
+def one(job):
+    trial = select(job)
+    if trial is None:
+        return None
+    book, edits, key, kind = trial
+    before = flags(book)
+    single = paired(before, flags(book | {key: edits[key]}), {key})
+    repeated = paired(before, flags(book | edits), set(edits))
+    return single, repeated, kind
+
+
+def candidates(*, reserved=True):
     p = json.loads(PROVENANCE.read_bytes())
     locked = json.loads(SPLIT.read_bytes())
     excluded = {v[field] for v in p["books"] for field in ("layout", "actual_layout")}
     excluded.update(k for group in locked.values() for k in group)
+    if not reserved:
+        excluded.update(p["external_exclusions"]["layouts"])
     ids = {v["id"] for v in p["books"]}
     groups = defaultdict(list)
     for rec in bulk.records(CACHE):
         layout = rec["layout"]
         if (
-            challenge.reserved(layout)
+            challenge.reserved(layout) == reserved
             and layout not in excluded
             and rec["id"] not in ids
             and rec["cells"] <= LIMIT
             and rec["formulas"] >= 3
         ):
             groups[layout].append(rec)
+    return sorted(groups.items())
+
+
+def run(out, workers):
+    if out.exists():
+        raise FileExistsError(out)
+    stamp = hashes()
+    groups = candidates()
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        rows = [r for r in pool.map(one, sorted(groups.items()), chunksize=2) if r is not None]
+        rows = [r for r in pool.map(one, groups, chunksize=2) if r is not None]
     if stamp != hashes():
         raise ValueError("Scoring code changed")
     result = {

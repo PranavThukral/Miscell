@@ -51,6 +51,11 @@ def main():
     )
     peers.add_argument("--model", type=Path, help="override the bundled peer network")
     peers.add_argument("--out", type=Path, default=Path("outputs/peers"))
+    rollups = actions.add_parser(
+        "rollups", help="review repeated sums across sheets in a single workbook"
+    )
+    rollups.add_argument("file", type=Path)
+    rollups.add_argument("--out", type=Path, default=Path("outputs/rollups"))
     web = actions.add_parser("serve", help="run the private local upload and review demo")
     web.add_argument("--model", type=Path, default=preferred)
     web.add_argument("--port", type=int, default=8765)
@@ -84,6 +89,17 @@ def main():
             print(
                 f"Development only  {m['tp']}/{m['labels']} labels found, {m['fp']} unmatched flags"
             )
+            print(f"Output in {args.out}")
+            return
+        if args.command == "rollups":
+            from . import rollups
+
+            report = rollups.audit(args.file, args.out)
+            print(report["method"])
+            print(f"{report['eligible']} eligible formulas. {report['flagged']} flagged cells.")
+            print(report["limits"])
+            for cell in report["findings"][:10]:
+                print(f"  {cell['sheet']}!{cell['address']}  {cell['evidence']}")
             print(f"Output in {args.out}")
             return
         if args.command == "peers":
