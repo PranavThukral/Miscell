@@ -12,6 +12,12 @@ From this project's root, install the package with `python -m pip install -e .`.
 
 Both `serve` and `audit` prefer existing local runs at `outputs/real/model.json`, then `outputs/demo/model.json`. A fresh checkout uses the bundled 89-input checkpoint. Supply `--model` to pick a specific file. Scoring needs only the Python dependencies and the exported model. For example, run `python -m cellf audit "path/to/your.xlsx" --out outputs/review`. The command refuses to overwrite existing results.
 
+### Experimental comparison with other workbooks
+
+When at least three other authors independently solved the same task with the same inputs, use `python -m cellf peers target.xlsx --peers other-solutions --out outputs/peer-review`. Exclude every version by the target author from that folder. This command compares stored numeric columns, writes a highlighted copy and reports coverage. It found 810 of 4,201 listed errors on the second assignment and failed two of its three evaluation criteria. See the [protocol and results](COHORT.md) before using it. The upload demo and ordinary audit are unchanged.
+
+For one workbook that adds up multiple sheets, `python -m cellf rollups target.xlsx --out outputs/rollup-review` runs a separate experimental rule and writes a highlighted copy. See the [cross-sheet experiments](REFERENCES.md) for the limits on real files.
+
 ### Optional operator network
 
 The [operator study](OPERATOR.md) includes the frozen Calc run and its [desktop Excel reproduction](checkpoints/operator/excel/Cellf.xlsx). Both made the same decisions on 9,571 runs. The model found 75 of 92 generated repeated operator mistakes. Across the three real labeled datasets it added zero flags. Only seven labeled cells were in eligible runs, and all seven required a reference change. The web page, CLI and JSON report now show how many runs were actually checked.

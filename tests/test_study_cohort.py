@@ -72,6 +72,35 @@ def test_packaged_weights_are_exactly_the_excel_weights():
     assert log["training"]["parameters"] == net.w.size + net.v.size == 265
 
 
+def test_reports_use_the_same_frozen_models_and_preserve_full_denominators():
+    folder = study.PACKAGE
+    frozen = json.loads((folder / "frozen.json").read_bytes())
+    stamp = study.hashes(folder)
+    for key in (
+        "clean-101/model.json",
+        "cohort/model.json",
+        "cohort/Cellf.xlsx",
+        "cohort/training.json",
+    ):
+        assert stamp[key] == frozen["sha256"][key]
+    for stage, labels in (("development", 791), ("confirmation", 4201)):
+        result = json.loads((folder / (stage + ".json")).read_bytes())
+        assert result["term"] == frozen[stage]
+        assert result["sha256"] == frozen["sha256"]
+        assert result["threshold"] == frozen["threshold"]
+        r = result["results"]
+        for method in ("base", "peer", "gate_without_network", "ungated_network", "union"):
+            counts = r[method]
+            assert counts["books"] == 40 and counts["labels"] == labels
+            assert counts["flags"] == counts["hits"] + counts["unlisted"]
+            assert counts["cell_recall"] == counts["hits"] / labels
+        assert r["passes_criteria"] == (
+            r["peer"]["cell_recall"] >= 0.50
+            and r["author_recall_gain"] >= 0.10
+            and r["peer"]["confirmed_fraction"] >= 0.50
+        )
+
+
 def test_holdout_matches_offsets_and_irrelevant_columns():
     for seed in range(94000, 94020):
         _, clean, changed, mark, _ = cohort_training.example(seed, holdout=True)
