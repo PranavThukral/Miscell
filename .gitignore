@@ -24,11 +24,13 @@ build/
 !cellf/assets/roles.xlsx
 !cellf/assets/contrast.xlsx
 !cellf/assets/operator.xlsx
+!cellf/assets/cohort.xlsx
 !checkpoints/context-89/Cellf.xlsx
 !checkpoints/patterns-101/Cellf.xlsx
 !checkpoints/clean-101/Cellf.xlsx
 !checkpoints/contrast/Cellf.xlsx
 !checkpoints/operator/Cellf.xlsx
 !checkpoints/operator/excel/Cellf.xlsx
+!checkpoints/cohort/Cellf.xlsx
 !examples/OneError.xlsx
 !examples/RepeatedError.xlsx

@@ -173,7 +173,11 @@ def train(x, y, features, destination, *, seed=17, epochs=20, rate=0.15, start_f
     from .features import EXTENDED_NAMES
 
     contrast = tuple(features) == FEATURES
-    if contrast:
+    from .cohort import FEATURES as peer_features
+
+    if tuple(features) == peer_features:
+        schema_name, template = "cohort.json", "cohort.xlsx"
+    elif contrast:
         schema_name, template = "contrast.json", "contrast.xlsx"
     elif len(features) > len(names(PATTERNS)):
         schema_name, template = "roles.json", "roles.xlsx"

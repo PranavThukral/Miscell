@@ -1,0 +1,26 @@
+{
+  "features": [
+    "shape_frequency",
+    "value_frequency",
+    "shape_majority",
+    "value_majority",
+    "column_agrees",
+    "mean_gap",
+    "peak_gap",
+    "novel_source_shape",
+    "novel_source_value",
+    "novel_constant",
+    "source_count",
+    "constant_count",
+    "formula_fraction",
+    "formula_peers",
+    "typed_instead",
+    "varying",
+    "shape_rare",
+    "similarity",
+    "scale_gap",
+    "weak_anchor"
+  ],
+  "hidden": 12,
+  "batch": 32
+}
