@@ -1,0 +1,51 @@
+{
+  "protocol": "Recover the stored column of the first moving same-row reference in each vertical run of at least three. Condition on at least two candidates including the original. Fractional credit for ties. Bootstrap whole validation layouts, 2000 draws with seed 17. Stored references are weak labels. No fault detection metric or external test.",
+  "provenance_sha256": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
+  "source_sha256": "ed6394f0e451c0af62f35c6d7bbcacddde7087967a37e371ea0d3f1ed041555d",
+  "radius": 8,
+  "cap": 16,
+  "ridge": 0.001,
+  "counts": {
+    "train": {
+      "reused_operand": 20764,
+      "eligible": 38732,
+      "no_operand": 91102,
+      "layouts": 8398,
+      "contributing_layouts": 2629,
+      "sampled": 15542,
+      "answer_outside_candidates": 24127,
+      "no_competitor": 2613
+    },
+    "validation": {
+      "answer_outside_candidates": 2800,
+      "layouts": 1058,
+      "contributing_layouts": 363,
+      "sampled": 2194,
+      "eligible": 5546,
+      "no_operand": 14575,
+      "reused_operand": 2551,
+      "no_competitor": 324
+    }
+  },
+  "validation": {
+    "pooled": {
+      "chance": 0.1971599743819429,
+      "nearest": 0.3607566089334549,
+      "offset_only": 0.5574293527803099,
+      "context": 0.5761166818596172
+    },
+    "layout_mean": {
+      "chance": 0.2423164911688413,
+      "nearest": 0.41565712180381587,
+      "offset_only": 0.6012034873605121,
+      "context": 0.6215292856821782
+    },
+    "layout_gain": 0.020325798321666092,
+    "bootstrap_95": [
+      0.003183187144964005,
+      0.037269091197293665
+    ],
+    "layouts_better": 38,
+    "layouts_worse": 15
+  }
+}
