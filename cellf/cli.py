@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .engine import ASSETS
 from .pipeline import audit, run
+from .showcase import MAIN, PROFILES
 
 
 def main():
@@ -13,14 +14,6 @@ def main():
         prog="cellf", description="Excel-trained spreadsheet anomaly detection"
     )
     actions = p.add_subparsers(dest="command", required=True)
-    preferred = next(
-        (
-            path
-            for path in (Path("outputs/real/model.json"), Path("outputs/demo/model.json"))
-            if path.is_file()
-        ),
-        ASSETS / "context-model.json",
-    )
     train = actions.add_parser(
         "train", help="train in desktop Excel, validate, then run the benchmark"
     )
@@ -34,7 +27,10 @@ def main():
         "audit", help="score a workbook locally and write a highlighted copy"
     )
     check.add_argument("file", type=Path)
-    check.add_argument("--model", type=Path, default=preferred)
+    check.add_argument("--model", type=Path, help="override the default cell model")
+    check.add_argument(
+        "--profile", choices=PROFILES, help="cell (default), graph, or cell plus operator"
+    )
     check.add_argument("--out", type=Path, default=Path("outputs/audit"))
     check.add_argument(
         "--operator-model",
@@ -62,7 +58,7 @@ def main():
     )
     rollups.add_argument("--out", type=Path, default=Path("outputs/rollups"))
     web = actions.add_parser("serve", help="run the private local upload and review demo")
-    web.add_argument("--model", type=Path, default=preferred)
+    web.add_argument("--model", type=Path, help="pin a custom model instead of the selector")
     web.add_argument("--port", type=int, default=8765)
     web.add_argument(
         "--operator-model",
@@ -177,7 +173,14 @@ def main():
                 return
             result = audit(ASSETS / "Campus.xlsx", args.out / "model.json", args.out)
         else:
-            result = audit(args.file, args.model, args.out, args.operator_model)
+            if args.profile and (args.model or args.operator_model):
+                p.error("--profile cannot be combined with custom models")
+            model, operator = (
+                PROFILES[args.profile]
+                if args.profile
+                else (args.model or MAIN, args.operator_model)
+            )
+            result = audit(args.file, model, args.out, operator)
         print(
             f"{result['source']}  {result['scored']}/{result['candidates']} candidates scored, "
             f"{len(result['findings'])} flagged."
@@ -190,8 +193,9 @@ def main():
         if "operator" in result:
             found = result["operator"]["findings"]
             scope = result["operator"]["coverage"]
+            unit = "run" if scope["runs"] == 1 else "runs"
             print(
-                f"Operator network  Checked {scope['cells']} cells in {scope['runs']} copied runs. "
+                f"Operator network  Checked {scope['cells']} cells in {scope['runs']} copied {unit}. "
                 f"Flagged {len(found)} cells. No edits made."
             )
             for item in found[:10]:

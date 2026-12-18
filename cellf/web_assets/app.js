@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 let downloadUrl = null;
 let latest = 0;
+let selected = null;
 
 function clearResult() {
   latest++;
@@ -31,9 +32,13 @@ function cell(row, text, code) {
 
 function render(name, result) {
   $("title").textContent = name;
+  const extra = result.operator?.findings.filter(f => !f.base_flagged).length ?? 0;
+  const total = extra + result.findings.length;
   $("summary").textContent =
-    `${result.scored} of ${result.candidates} candidate cells scored, ` +
-    `${result.findings.length} flagged at anomaly score ≥ ${result.threshold.toFixed(4)}.`;
+    `${total} ${total === 1 ? "cell" : "cells"} highlighted. ` +
+    `Scored ${result.scored} of ${result.candidates} candidates. ` +
+    `${result.findings.length} reached the anomaly cutoff of ${result.threshold.toFixed(4)}.` +
+    (extra ? ` Operator prediction added ${extra}.` : "");
 
   const body = $("findings");
   body.replaceChildren();
@@ -49,7 +54,7 @@ function render(name, result) {
   }
   if (!result.findings.length) {
     const row = document.createElement("tr");
-    cell(row, "No cells flagged.");
+    cell(row, "No cells reached the anomaly cutoff.");
     body.appendChild(row);
   }
 
@@ -103,12 +108,16 @@ function renderOperator(operator) {
   $("operator").hidden = false;
 }
 
-async function run(name, request) {
+async function run(name, url, file) {
+  selected = {name, url, file};
   clearResult();
   const id = latest;
+  const headers = {};
+  if (!$("profiles").hidden) headers["X-Cellf-Profile"] = $("profile").value;
+  if (file) headers["Content-Type"] = "application/octet-stream";
   show(`Auditing ${name}…`, false);
   try {
-    const response = await request;
+    const response = await fetch(url, {method: "POST", headers, body: file});
     const data = await response.json();
     if (id !== latest) return;
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
@@ -121,22 +130,28 @@ async function run(name, request) {
 
 function upload(file) {
   if (!file) return;
+  selected = null;
   clearResult();
   if (!/\.xlsx$/i.test(file.name)) return show("Choose an .xlsx file.", true);
   if (file.size > 20 * 1024 * 1024) return show("Workbook is larger than 20 MB.", true);
-  run(file.name, fetch("/audit", {
-    method: "POST",
-    headers: { "Content-Type": "application/octet-stream" },
-    body: file,
-  }));
+  run(file.name, "/audit", file);
 }
 
 $("file").addEventListener("change", (e) => {
   upload(e.target.files[0]);
   e.target.value = "";
 });
-$("sample").addEventListener("click", () =>
-  run("Campus.xlsx", fetch("/audit/sample", { method: "POST" })));
+for (const [key, name] of Object.entries({one: "OneError", repeated: "RepeatedError", sample: "Campus"})) {
+  $(key).addEventListener("click", () => run(name + ".xlsx", "/audit/" + key));
+}
+$("profile").addEventListener("change", () => {
+  $("description").textContent = {
+    cell: "Look for unusual formulas and numbers that might replace a calculation.",
+    graph: "Compare each cell with nearby cells and cells connected by formulas.",
+    operator: "Also predict the arithmetic sign in simple formulas copied three or more times."
+  }[$("profile").value];
+  if (selected) run(selected.name, selected.url, selected.file);
+});
 
 const drop = $("drop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });

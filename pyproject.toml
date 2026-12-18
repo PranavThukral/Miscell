@@ -17,9 +17,19 @@ browser = ["playwright>=1.50,<2"]
 cellf = "cellf.cli:main"
 
 [tool.setuptools]
-packages = ["cellf"]
+packages = ["cellf", "cellf.checkpoints", "cellf.examples"]
+
+[tool.setuptools.package-dir]
+"cellf.checkpoints" = "checkpoints"
+"cellf.examples" = "examples"
 
 [tool.setuptools.package-data]
+"cellf.checkpoints" = [
+    "clean-101/model.json", "clean-101/Cellf.xlsx",
+    "contrast/model.json", "contrast/Cellf.xlsx",
+    "operator/excel/model.json", "operator/excel/Cellf.xlsx",
+]
+"cellf.examples" = ["OneError.xlsx", "RepeatedError.xlsx"]
 cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/train_calc.py", "assets/*.json", "assets/*.mjs", "web_assets/*"]
 
 [tool.pytest.ini_options]

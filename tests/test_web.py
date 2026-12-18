@@ -131,9 +131,59 @@ def test_static_pages_and_headers(server):
     assert "default-src 'none'" in headers["Content-Security-Policy"]
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert call(server, "GET", "/app.js")[0] == 200
+    assert b'id="profiles" hidden' in body
+    assert post(server, "/audit/one", **{"X-Cellf-Profile": "cell"})[0] == 400
     assert call(server, "GET", "/", host=f"localhost:{server}")[0] == 200
     for path in ["/web.py", "/../web.py", "/%2e%2e/pipeline.py", "/app.js?x=1", "/index.html"]:
         assert call(server, "GET", path)[0] == 404
+
+
+def test_showcase_profiles_are_allowlisted_and_include_the_lesson():
+    gen = running(None)
+    port = next(gen)
+    try:
+        assert b'id="profiles" hidden' not in call(port, "GET", "/")[2]
+        for path in ["/learn.html", "/learn.js", *web.WORKBOOKS]:
+            assert call(port, "GET", path)[0] == 200
+        assert call(port, "GET", "/checkpoints/clean-101/model.json")[0] == 404
+        assert post(port, "/audit/one", **{"X-Cellf-Profile": "../model.json"})[0] == 400
+        for name, cutoff in [("cell", 0.4831), ("graph", 0.6137), ("operator", 0.4831)]:
+            code, _, body = post(port, "/audit/repeated", **{"X-Cellf-Profile": name})
+            assert code == 200
+            result = json.loads(body)
+            assert round(result["threshold"], 4) == cutoff
+            assert ("operator" in result) == (name == "operator")
+            if name == "operator":
+                assert len(result["operator"]["findings"]) == 7
+    finally:
+        gen.close()
+
+
+@pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+def test_switch_profiles_on_same_file():
+    from playwright.sync_api import sync_playwright
+
+    gen = running(None)
+    port = next(gen)
+    try:
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(channel="chrome", headless=True)
+            page = browser.new_page()
+            page.set_default_timeout(5000)
+            page.goto(f"http://127.0.0.1:{port}/")
+            page.locator("#repeated").click()
+            page.get_by_text("1 cell highlighted.", exact=False).wait_for()
+            page.locator("#profile").select_option("operator")
+            page.get_by_text("8 cells highlighted.", exact=False).wait_for()
+            assert page.locator("#operator-findings tr").count() == 7
+            page.locator("#profile").select_option("graph")
+            page.get_by_text("cutoff of 0.6137", exact=False).wait_for()
+            assert not page.locator("#operator").is_visible()
+            page.locator("#one").click()
+            page.get_by_text("Channel sales!H4", exact=True).wait_for()
+            browser.close()
+    finally:
+        gen.close()
 
 
 def test_rejects_foreign_host_and_origin(server):

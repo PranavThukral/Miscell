@@ -42,15 +42,23 @@ def test_presentation_workbook_matches_exported_checkpoint(name, width):
         assert b"lastModifiedBy" not in wb.read("docProps/core.xml")
 
 
-def test_audit_works_in_a_fresh_checkout(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "options,expected",
+    [
+        ([], ["G11", "D9", "E14"]),
+        (["--model", str(engine.ASSETS / "context-model.json")], ["G11", "D9"]),
+        (["--profile", "graph"], ["G11", "D9"]),
+    ],
+)
+def test_audit_works_in_a_fresh_checkout(tmp_path, monkeypatch, options, expected):
     from cellf.cli import main
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("sys.argv", ["cellf", "audit", str(CAMPUS)])
+    monkeypatch.setattr("sys.argv", ["cellf", "audit", str(CAMPUS), *options])
     main()
     out = tmp_path / "outputs/audit"
     report = json.loads((out / "Campus.json").read_text())
-    assert [r["address"] for r in report["findings"]] == ["G11", "D9"]
+    assert [r["address"] for r in report["findings"]] == expected
     assert read_book(out / "Campus.review.xlsx") == read_book(CAMPUS)
 
 

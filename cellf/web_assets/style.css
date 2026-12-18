@@ -1,8 +1,51 @@
-body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 16px; color: #222; background: #fff; }
-#drop { border: 2px dashed #999; padding: 1rem; }
-#drop.over { border-color: #2a6; background: #f3fbf5; }
-.note { color: #555; }
-.error { color: #b00; }
-table { border-collapse: collapse; width: 100%; }
-th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; white-space: pre-line; }
-td.code { font-family: ui-monospace, monospace; word-break: break-all; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { font: 16px/1.6 system-ui, sans-serif; color: #182d2b; max-width: 1060px; margin: 2rem auto 5rem; padding: 0 20px; }
+header, .actions { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+header { justify-content: space-between; border-bottom: 1px solid #c2d5cd; padding-bottom: .85rem; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -.025em; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 5vw, 2.25rem); margin: 0; }
+h2 { font-size: 1.4rem; margin-top: 2.25rem; overflow-wrap: anywhere; }
+h3 { font-size: 1.1rem; margin-top: 1.7rem; }
+a, summary { color: #076550; text-underline-offset: .2em; font-weight: 600; }
+input, button, select { max-width: 100%; font: inherit; accent-color: #076550; }
+button, select, input::file-selector-button { border-radius: .35rem; background: white; color: #183832; cursor: pointer; font: inherit; border: 1px solid #a6bdb5; padding: .4rem .72rem; }
+button:hover, select:hover, input::file-selector-button:hover { border-color: #076550; background: #eef7f4; }
+button[aria-pressed=true], #step { color: white; background: #076550; border-color: #076550; }
+label { font-weight: 600; margin-right: .4rem; }
+#profiles { margin: 1.5rem 0; }
+#profiles p { margin: .4rem 0 0; }
+#drop { border: 1px dashed #6b9888; border-radius: .5rem; padding: 1.5rem; margin-bottom: 1.2rem; background: #f6faf8; }
+#drop p { margin-top: 0; }
+#drop.over { background: #dff4e7; }
+.note, header span { color: #4f6561; font-size: .93rem; }
+.error { color: #a21e11; }
+.scroll, pre { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .91rem; }
+th, td { border: 1px solid #cbdad5; padding: .5rem .65rem; text-align: left; vertical-align: top; white-space: pre-line; }
+th, pre { background: #eef4f1; }
+#results table { min-width: 730px; }
+#results td { min-width: 5em; overflow-wrap: anywhere; }
+#results td:nth-child(3) { min-width: 14em; }
+.code, code, pre, .sheet td { font-family: ui-monospace, Consolas, monospace; }
+pre { padding: .85rem; }
+.lesson { max-width: 760px; line-height: 1.68; }
+.lesson h1 { margin: 1.4rem 0 1rem; }
+.lesson h2 { margin-top: 2.75rem; padding-top: 1.4rem; border-top: 1px solid #c2d5cd; }
+li + li { margin-top: .65rem; }
+summary { cursor: pointer; }
+details { border-left: 3px solid #86ac9e; padding-left: 1rem; }
+.experiment { margin: 1.5rem 0; border: 1px solid #c2d5cd; padding: 1.15rem; border-radius: .5rem; font-variant-numeric: tabular-nums; }
+.experiment :last-child { margin-bottom: 0; }
+.sheet { margin-top: 1rem; }
+.focus, .focus th { background: #ffefbf; }
+.outcome { font-weight: 600; color: #075344; }
+#cut { display: block; width: 100%; margin: 1rem 0; }
+@media (max-width: 560px) {
+  body { padding: 0 14px; margin-top: 1rem; }
+  .experiment, #drop { padding: .75rem; }
+  table { font-size: .8rem; }
+  th, td { padding: .35rem .25rem; }
+  .actions { gap: .4rem; }
+  button, select { font-size: .9rem; }
+}
