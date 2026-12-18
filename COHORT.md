@@ -43,7 +43,7 @@ python -m cellf peers target.xlsx --peers other-solutions --out outputs/peer-rev
 
 The command writes a highlighted copy and a JSON report with coverage. No supported comparison means no conclusion. Missing formulas or saved results can leave whole runs unchecked. Inspect the reason and the original workbook before considering an edit.
 
-The following commands run from the repository root. The first needs desktop Excel on Windows. The two reports use the [frozen checkpoint](checkpoints/cohort/model.json) and require Node.js, the pinned parser from the [benchmark setup](README.md) in `outputs/research/xlsx.mjs`, and the local Info1 cache prepared by `python -m tools.external_labels fetch` and `python -m tools.external_labels build`. Use new output paths. The study validates hashes before scoring WS1011. Use commit `7cd5e8d` to reproduce it if subsequent code changes affect the hashes.
+The following commands run from the repository root. The first needs desktop Excel on Windows. The two reports use the [frozen checkpoint](checkpoints/cohort/model.json) and require Node.js, the pinned parser from the [benchmark setup](REPRODUCE.md#train-from-scratch) in `outputs/research/xlsx.mjs`, and the local Info1 cache prepared by `python -m tools.external_labels fetch` and `python -m tools.external_labels build`. Use new output paths. The study validates hashes before scoring WS1011. Use commit `7cd5e8d` to reproduce it if subsequent code changes affect the hashes.
 
 ```
 python -m tools.cohort_training --out outputs/cohort/replay --count 256 --epochs 6

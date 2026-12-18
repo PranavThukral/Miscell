@@ -117,14 +117,14 @@ The [operator experiment](OPERATOR.md) implements the masked arithmetic predicti
 
 ## Reproduction
 
-The two demo files and archived weights work offline. After installing the project and test dependencies as described in [README](README.md), run these checks from the project root. Pick fresh output paths on reruns.
+The two demo files and archived weights work offline. After installing the project and test dependencies as described in [the setup instructions](REPRODUCE.md#train-from-scratch), run these checks from the project root. Pick fresh output paths on reruns.
 
 ```powershell
 python -m pytest -q tests/test_architecture_checkpoints.py tests/test_fault_structure.py
 python -m cellf.block_faults checkpoints/clean-101/model.json checkpoints/contrast/model.json --out blocks-check.json
 ```
 
-The full experiment needs Windows desktop Excel, the benchmark cache and the 14,000-book row cache in `outputs/scale/trained` from [the bulk training instructions](README.md#training-on-public-workbooks). Keep archives and decoded data local. Skip the external download and preparation commands if the verified files already exist. These runs reject overwrites.
+The full experiment needs Windows desktop Excel, the benchmark cache and the 14,000-book row cache in `outputs/scale/trained` from [the bulk training instructions](REPRODUCE.md#training-on-public-workbooks). Keep archives and decoded data local. Skip the external download and preparation commands if the verified files already exist. These runs reject overwrites.
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
