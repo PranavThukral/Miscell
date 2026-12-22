@@ -32,5 +32,6 @@ build/
 !checkpoints/operator/Cellf.xlsx
 !checkpoints/operator/excel/Cellf.xlsx
 !checkpoints/cohort/Cellf.xlsx
+!examples/HackathonBudget.xlsx
 !examples/OneError.xlsx
 !examples/RepeatedError.xlsx

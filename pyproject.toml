@@ -29,8 +29,8 @@ packages = ["cellf", "cellf.checkpoints", "cellf.examples"]
     "contrast/model.json", "contrast/Cellf.xlsx",
     "operator/excel/model.json", "operator/excel/Cellf.xlsx",
 ]
-"cellf.examples" = ["OneError.xlsx", "RepeatedError.xlsx"]
-cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/train_calc.py", "assets/*.json", "assets/*.mjs", "web_assets/*"]
+"cellf.examples" = ["HackathonBudget.xlsx", "OneError.xlsx", "RepeatedError.xlsx"]
+cellf = ["assets/*.xlsx", "assets/*.ps1", "assets/train_calc.py", "assets/*.json", "assets/*.mjs", "web_assets/*", "web_assets/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -10,9 +10,15 @@ from cellf.showcase import PROFILES, ROOT, SAMPLES
 MODULES = """
 __init__ augmented context contrast corpus engine evaluation features formula_patterns
 formulas neighborhoods numeric_patterns operator_features operator_review operators
-pipeline showcase structure tables web xlsx
+pipeline showcase structure tables view web xlsx
 """.split()
-ASSETS = ("index.html", "app.js", "style.css", "learn.html", "learn.js")
+ASSETS = (
+    *("index.html", "app.js", "app.css", "style.css", "learn.html", "learn.js", "icon.svg"),
+    *(
+        f"fonts/{name}"
+        for name in ("garamond.woff2", "sheet.woff2", "sheetb.woff2", "pen.woff2", "OFL.txt")
+    ),
+)
 
 
 def build(destination: Path):

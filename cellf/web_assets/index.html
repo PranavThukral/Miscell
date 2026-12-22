@@ -4,56 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cellf</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header><h1>Cellf</h1><a href="/learn.html" target="_blank" rel="noopener">Learn how it works ↗</a></header>
-<p>Review formulas and typed values in one workbook. The file stays on this computer.</p>
-<div id="profiles">
-  <label for="profile">Check with</label>
-  <select id="profile">
-    <option value="cell">Cell patterns</option>
-    <option value="graph">Graph comparison</option>
-    <option value="operator">Cell patterns + operator prediction</option>
-  </select>
-  <p id="description" class="note">Look for unusual formulas and numbers that might replace a calculation.</p>
-</div>
+<header>
+  <h1>Cellf</h1>
+  <span id="title"></span>
+  <nav>
+    <button id="again" type="button" hidden>Open another</button>
+    <a id="download" hidden>Download marked copy</a>
+    <a id="learn" href="/learn.html" target="_blank" rel="noopener">How it works</a>
+  </nav>
+</header>
 
-<div id="drop">
-  <p>Drop an .xlsx file here or choose a file up to 20 MiB.</p>
-  <input id="file" type="file" accept=".xlsx" aria-label="Choose a workbook">
-</div>
-<div class="actions">
-  <span>Try an example</span>
-  <button id="one" type="button">One wrong sign</button>
-  <button id="repeated" type="button">A whole column</button>
-  <button id="sample" type="button">Campus.xlsx</button>
-</div>
+<main id="drop">
+  <section id="start">
+    <div id="letters" aria-hidden="true"></div>
+    <div id="numbers" aria-hidden="true"></div>
+    <div id="target">
+      <h2>Drop a spreadsheet here</h2>
+      <p>Cellf circles the cells that look wrong and says why.</p>
+      <label class="pick">Choose a file<input id="file" type="file" accept=".xlsx"></label>
+      <p id="status" role="status"></p>
+      <span class="handle" aria-hidden="true"></span>
+    </div>
+    <div id="examples">
+      <p>Or open one that's already broken</p>
+      <button id="budget" type="button">Hackathon budget</button>
+      <button id="one" type="button">One wrong sign</button>
+      <button id="repeated" type="button">A whole wrong column</button>
+      <button id="sample" type="button">Campus orders</button>
+      <p id="local">Your file stays on this computer. It needs to be .xlsx, up to 20 MB.</p>
+    </div>
+  </section>
 
-<p id="status" role="status"></p>
+  <section id="results" hidden>
+    <div id="book">
+      <div id="bar"><output id="where"></output><i aria-hidden="true">fx</i><output id="formula"></output></div>
+      <div id="scroll" tabindex="0" role="region" aria-label="Spreadsheet">
+        <table id="grid"></table>
+        <svg id="ink" aria-hidden="true"><path id="ring" pathLength="1"/></svg>
+      </div>
+      <div id="tabs" role="tablist" aria-label="Sheets"></div>
+    </div>
 
-<section id="results" hidden>
-  <h2 id="title"></h2>
-  <p id="summary"></p>
-  <p><a id="download" href="#">Download highlighted copy</a></p>
-  <p class="note">Scores rank unusual cells. A high score can be a valid exception. A low score can hide a mistake. Review the highlights before changing formulas.</p>
-  <div class="scroll"><table>
-    <thead><tr><th>Cell</th><th>Anomaly score</th><th>Evidence</th><th>Current</th><th>Neighbours suggest</th><th>Dependents</th></tr></thead>
-    <tbody id="findings"></tbody>
-  </table></div>
-  <div id="operator" hidden>
-    <h3>Operator network</h3>
-    <p id="operator-summary"></p>
-    <p class="note">A second network predicts the operator of each copied run from its heading and surroundings, separately from the anomaly score above. It flags a whole run only when every copy uses the same operator and the averaged prediction confidently names another. The proposed formula is a suggestion. Cellf never edits the workbook.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>Cell</th><th>Operator score</th><th>Why</th><th>Current</th><th>Proposed operator</th><th>Proposed formula (not applied)</th><th>Anomaly score</th></tr></thead>
-      <tbody id="operator-findings"></tbody>
-    </table></div>
-  </div>
-  <h3>Not scored</h3>
-  <p id="unsupported-none">All detected candidates were scored.</p>
-  <ul id="unsupported"></ul>
-</section>
+    <aside>
+      <h2 id="count"></h2>
+      <p id="summary"></p>
+      <ol id="findings"></ol>
+      <div id="profiles">
+        <label for="profile">Check with</label>
+        <select id="profile">
+          <option value="cell">Cell patterns</option>
+          <option value="graph">Connected cells</option>
+          <option value="operator">Cell patterns and signs</option>
+        </select>
+        <p id="description"></p>
+      </div>
+      <p id="operator-summary" hidden></p>
+      <details id="skipped" hidden><summary></summary><ul id="unsupported"></ul></details>
+    </aside>
+  </section>
+</main>
 </body>
 </html>

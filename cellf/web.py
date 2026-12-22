@@ -10,6 +10,7 @@ from zipfile import BadZipFile, ZipFile
 
 from .pipeline import audit, load_auditor
 from .showcase import MAIN, PROFILES, ROOT, SAMPLES
+from .view import preview
 from .xlsx import MAX_BYTES
 
 WEB = Path(__file__).with_name("web_assets")
@@ -23,6 +24,12 @@ WORKBOOKS = {
 }
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/icon.svg": ("icon.svg", "image/svg+xml"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+    **{
+        f"/fonts/{name}.woff2": (f"fonts/{name}.woff2", "font/woff2")
+        for name in ("garamond", "sheet", "sheetb", "pen")
+    },
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/learn.html": ("learn.html", "text/html; charset=utf-8"),
     "/learn.js": ("learn.js", "text/javascript; charset=utf-8"),
@@ -37,7 +44,7 @@ HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-        "img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+        "img-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
     ),
 }
 
@@ -67,6 +74,8 @@ def run_audit(data, model, operator_model=None):
         out = Path(tmp) / "out"
         try:
             result = audit(source, model, out, operator_model)
+            notes = result["findings"] + result.get("operator", {}).get("findings", [])
+            view = preview(source, {(f["sheet"], f["address"]) for f in notes})
         except (
             OSError,
             ValueError,
@@ -75,10 +84,12 @@ def run_audit(data, model, operator_model=None):
             SyntaxError,
             BadZipFile,
             IndexError,
+            TypeError,
         ):
             raise Refused(422, "Could not audit this workbook") from None
         review = (out / "upload.review.xlsx").read_bytes()
     del result["source"]
+    result["view"] = view
     result["review"] = base64.b64encode(review).decode("ascii")
     return result
 

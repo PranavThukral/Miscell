@@ -13,6 +13,7 @@ PROFILES = {
     "operator": (MAIN, MODELS / "operator/excel/model.json"),
 }
 SAMPLES = {
+    "/audit/budget": ROOT / "examples/HackathonBudget.xlsx",
     "/audit/one": ROOT / "examples/OneError.xlsx",
     "/audit/repeated": ROOT / "examples/RepeatedError.xlsx",
     "/audit/sample": HERE / "assets/Campus.xlsx",

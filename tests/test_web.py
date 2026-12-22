@@ -112,14 +112,13 @@ def test_browser_displays_when_operator_network_could_run():
             page.set_default_timeout(6500)
             page.goto(f"http://127.0.0.1:{port}/")
             page.locator("#file").set_input_files("examples/OneError.xlsx")
-            page.get_by_text("No eligible runs.", exact=True).wait_for()
-            assert "did not score" in page.locator("#operator-summary").inner_text()
+            page.get_by_text("signs weren't checked", exact=False).wait_for()
+            assert page.locator("#findings li[data-source=operator]").count() == 0
             page.locator("#file").set_input_files("examples/RepeatedError.xlsx")
-            page.get_by_text("=F2-G2", exact=True).wait_for()
-            assert (
-                "Checked 7 cells in 1 copied run." in page.locator("#operator-summary").inner_text()
-            )
-            assert page.locator("#operator-findings tr").count() == 7
+            page.get_by_text("Checked 7 cells in 1 copied run", exact=False).wait_for()
+            assert page.locator("#findings li[data-source=operator]").count() == 7
+            page.get_by_text("Channel sales!H2", exact=True).click()
+            assert "=F2-G2" in page.locator("#findings li.on").inner_text()
             browser.close()
     finally:
         gen.close()
@@ -172,15 +171,22 @@ def test_switch_profiles_on_same_file():
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{port}/")
             page.locator("#repeated").click()
-            page.get_by_text("1 cell highlighted.", exact=False).wait_for()
+            page.get_by_text("1 cell to check", exact=True).wait_for()
             page.locator("#profile").select_option("operator")
-            page.get_by_text("8 cells highlighted.", exact=False).wait_for()
-            assert page.locator("#operator-findings tr").count() == 7
+            page.get_by_text("8 cells to check", exact=True).wait_for()
+            assert page.locator("#findings li[data-source=operator]").count() == 7
             page.locator("#profile").select_option("graph")
-            page.get_by_text("cutoff of 0.6137", exact=False).wait_for()
-            assert not page.locator("#operator").is_visible()
+            page.locator("#operator-summary").wait_for(state="hidden")
+            page.locator("#findings li.on summary").click()
+            page.get_by_text("cutoff of 0.6137", exact=False).first.wait_for()
+            page.locator("#again").click()
             page.locator("#one").click()
             page.get_by_text("Channel sales!H4", exact=True).wait_for()
+            # Clicking a note circles that cell and shows its formula.
+            page.get_by_text("Channel sales!H4", exact=True).click()
+            assert page.locator("#formula").inner_text() == "=F4+G4"
+            assert page.locator("#grid td.flag.on").inner_text() == "4600"
+            assert page.locator("#ring").get_attribute("d")
             browser.close()
     finally:
         gen.close()
@@ -243,7 +249,7 @@ def test_sample_matches_cli_demo_output():
     finally:
         gen.close()
     expected = json.loads((DEMO / "Campus.json").read_text())
-    del expected["source"], result["review"]
+    del expected["source"], result["review"], result["view"]
     assert result == expected
 
 
@@ -272,7 +278,7 @@ def test_real_browser_review(tmp_path, model, expected):
             page.goto(f"http://127.0.0.1:{port}/")
             page.locator("#sample").click()
             page.locator("#results").wait_for()
-            assert page.locator("#findings tr").count() == len(expected)
+            assert page.locator("#findings > li").count() == len(expected)
             page.locator("#file").set_input_files(
                 dict(
                     name="picked.xlsx",

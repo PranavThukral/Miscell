@@ -192,5 +192,6 @@ def test_web_returns_operator_findings(models):
     assert status == 200
     result = json.loads(body)
     assert result["operator"]["findings"] and result["review"]
-    page = (web.WEB / "index.html").read_text(encoding="utf-8")
-    assert "Proposed formula (not applied)" in page and "Anomaly score" in page
+    # The page must present these as suggestions, apart from the cell scores.
+    page = (web.WEB / "app.js").read_text(encoding="utf-8")
+    assert '"Suggested"' in page and "Sign score" in page
