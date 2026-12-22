@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cellf import cohort
-from cellf.formulas import col_letters
+from cellml import cohort
+from cellml.formulas import col_letters
 from tools import cohort_training as ct
 
 N = 20
@@ -116,7 +116,7 @@ def test_saved_model_uses_current_feature_schema():
     path = Path("checkpoints/cohort/model.json")
     if not path.exists():
         pytest.skip("No cohort checkpoint")
-    from cellf import engine
+    from cellml import engine
 
     net, cut = engine.Network.load(path, cohort.FEATURES)
     assert net.w.shape[1] == len(cohort.FEATURES) + 1 and 0 <= cut <= 1
@@ -375,7 +375,7 @@ def test_assessment_is_independent_of_string_hashing():
     script = (
         "import hashlib\n"
         "import numpy as np\n"
-        "from cellf import cohort\n"
+        "from cellml import cohort\n"
         "from tools import cohort_training as ct\n"
         "class S:\n"
         "    def forward(self, x): return None, None, np.ones(len(x))\n"

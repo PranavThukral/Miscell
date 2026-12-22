@@ -4,11 +4,11 @@ A formula can be copied perfectly and still read the wrong cells. A local checke
 
 ## Checking totals
 
-The [first check](cellf/reconcile.py) compares row totals, column totals and the corner of a table. One axis must independently match the data. It needs trustworthy numeric results. On development seeds 50021 and 50022 it flagged none of the 659 original synthetic workbooks and found 106 repeated errors. The [study](checkpoints/reconciliation.json) shows zero recoveries among 513 cases missed by clean-101. Errors earlier in the calculation often affect both axes identically.
+The [first check](cellml/reconcile.py) compares row totals, column totals and the corner of a table. One axis must independently match the data. It needs trustworthy numeric results. On development seeds 50021 and 50022 it flagged none of the 659 original synthetic workbooks and found 106 repeated errors. The [study](checkpoints/reconciliation.json) shows zero recoveries among 513 cases missed by clean-101. Errors earlier in the calculation often affect both axes identically.
 
 ## Comparing parallel runs
 
-The [broader check](cellf/consolidation.py) compares runs across the other axis. It looks for a missing or duplicated source sheet and for one reference that no longer lines up. The detector and the [generator](tools/consolidation_cases.py) were written separately. The detector then gained checks for mixed anchors, duplicated terms and blank sources, based on what the generator could produce. The test cases were generated after both were frozen at `120e809`. They represent a targeted synthetic task.
+The [broader check](cellml/consolidation.py) compares runs across the other axis. It looks for a missing or duplicated source sheet and for one reference that no longer lines up. The detector and the [generator](tools/consolidation_cases.py) were written separately. The detector then gained checks for mixed anchors, duplicated terms and blank sources, based on what the generator could produce. The test cases were generated after both were frozen at `120e809`. They represent a targeted synthetic task.
 
 - In the [256 generated cases](checkpoints/consolidation.json), there were 192 mutated copies with 557 changed cells. The checker located 446 of those cells across 151 copies and flagged no unchanged cells. It detected 192 of 192 wrong addresses, 161 of 179 duplicated members and 93 of 186 omissions. A partial sum near a boundary can be intentional.
 - On a separate mixed set of 305 repeated errors, it found 48 cases previously missed by clean-101, with no flags on those 305 clean originals. The combined check newly identified 119 of 305, up from 71. Neither caught a new repeated operator error in this exercise.
@@ -23,7 +23,7 @@ The main model newly detected 84 of 92 isolated edits and none of the 92 repeate
 ## Trying the narrower command
 
 ```
-python -m cellf rollups target.xlsx --out outputs/rollup-review
+python -m cellml rollups target.xlsx --out outputs/rollup-review
 ```
 
 The command writes a report and highlighted copy. It only considers unweighted additions of individual cells from at least two other sheets. It uses static rules, reads no cached results and changes no formulas. Eligible formulas still need comparable calculations elsewhere. A silent report provides no assurance that the workbook is correct.
@@ -32,9 +32,9 @@ This restriction was chosen after examining the unlisted flags. In the [retrospe
 
 ## Looking at the source cells
 
-Suppose a report usually reads each cell of a data sheet once. One copied column accidentally reads the next column instead. The formulas agree down the whole column, but a source column now has two readers and another has none. The [mapping check](cellf/mapping.py) looks for that gap and overlap, or a reference extending past the aligned rows. It needs a regular pattern on the same pair of sheets. Repeated offsets, small tables and deliberate many-to-one lookups can leave too little evidence.
+Suppose a report usually reads each cell of a data sheet once. One copied column accidentally reads the next column instead. The formulas agree down the whole column, but a source column now has two readers and another has none. The [mapping check](cellml/mapping.py) looks for that gap and overlap, or a reference extending past the aligned rows. It needs a regular pattern on the same pair of sheets. Repeated offsets, small tables and deliberate many-to-one lookups can leave too little evidence.
 
-Use `python -m cellf rollups target.xlsx --include-links --out outputs/link-review` to include this rule. The review shows which check raised each flag. Link findings can appear when the count of eligible sums is zero. Neither check changes any formulas.
+Use `python -m cellml rollups target.xlsx --include-links --out outputs/link-review` to include this rule. The review shows which check raised each flag. Link findings can appear when the count of eligible sums is zero. Neither check changes any formulas.
 
 The first 92 public layouts were available during development. The mapping rule found nine repeated edits there without flagging any original. For a second test, we chose one eligible original on each of 469 other layouts before scoring. We screened 4,479 layouts outside the first reserve, the clean-101 training layouts, the benchmark splits and known external exclusions. The single-cell edit and the whole-run edit shift the same cross-sheet reference onto another occupied cell. This is deliberately narrow. A layout fingerprint cannot exclude every near-duplicate.
 

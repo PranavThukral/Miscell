@@ -3,8 +3,8 @@ from collections import Counter, defaultdict
 
 import pytest
 
-from cellf.corpus import evaluate
-from cellf.formulas import address, split_address
+from cellml.corpus import evaluate
+from cellml.formulas import address, split_address
 from tools import consolidation_cases as cc
 
 _TERM = re.compile(r"('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!\$?([A-Z]+)\$?(\d+)")

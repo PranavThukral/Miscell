@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cellf import cohort, contrast, engine, formulas, pipeline, pretrain
+from cellml import cohort, contrast, engine, formulas, pipeline, pretrain
 from tools import cohort_data, cohort_training, external_labels
 
 PACKAGE = Path("checkpoints/cohort")
@@ -37,7 +37,7 @@ def hashes(folder):
     if len(paths) != len(FILES):
         raise ValueError("Study files must have distinct identifiers")
     paths["clean-101/model.json"] = BASE
-    for name in ("model.json", "Cellf.xlsx", "training.json"):
+    for name in ("model.json", "CellML.xlsx", "training.json"):
         paths["cohort/" + name] = folder / name
     return {
         key: pretrain.digest(path)
@@ -233,7 +233,7 @@ def run(folder, out, confirm=False, workers=5):
     if confirm and json.loads((folder / "frozen.json").read_bytes())["sha256"] != stamp:
         raise ValueError("Study artifacts changed after selection")
     net, cut = engine.Network.load(folder / "model.json", cohort.FEATURES)
-    saved = engine.saved_weights(folder / "Cellf.xlsx", net)
+    saved = engine.saved_weights(folder / "CellML.xlsx", net)
     for field in ("w", "v"):
         np.testing.assert_array_equal(getattr(net, field), getattr(saved, field))
     term = "WS1011" if confirm else "WS1314"

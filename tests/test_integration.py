@@ -8,18 +8,18 @@ import numpy as np
 import pytest
 from openpyxl import load_workbook
 
-from cellf import engine
-from cellf.corpus import demo_books
-from cellf.features import FEATURE_NAMES, extract
-from cellf.pipeline import audit, groups, predict, run
-from cellf.xlsx import highlight, read_book
+from cellml import engine
+from cellml.corpus import demo_books
+from cellml.features import FEATURE_NAMES, extract
+from cellml.pipeline import audit, groups, predict, run
+from cellml.xlsx import highlight, read_book
 
 CAMPUS = engine.ASSETS / "Campus.xlsx"
 
 
 @pytest.mark.parametrize("name,width", [("context-89", 89), ("patterns-101", 101)])
 def test_presentation_workbook_matches_exported_checkpoint(name, width):
-    from cellf.pipeline import load_auditor
+    from cellml.pipeline import load_auditor
 
     root = Path(__file__).resolve().parents[1]
     folder = root / "checkpoints" / name
@@ -51,10 +51,10 @@ def test_presentation_workbook_matches_exported_checkpoint(name, width):
     ],
 )
 def test_audit_works_in_a_fresh_checkout(tmp_path, monkeypatch, options, expected):
-    from cellf.cli import main
+    from cellml.cli import main
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("sys.argv", ["cellf", "audit", str(CAMPUS), *options])
+    monkeypatch.setattr("sys.argv", ["cellml", "audit", str(CAMPUS), *options])
     main()
     out = tmp_path / "outputs/audit"
     report = json.loads((out / "Campus.json").read_text())
@@ -167,7 +167,7 @@ def test_missing_data_and_bad_archives(tmp_path):
 
 
 @pytest.mark.skipif(
-    os.environ.get("CELLF_TEST_EXCEL") != "1", reason="opt-in local Excel integration"
+    os.environ.get("CELLML_TEST_EXCEL") != "1", reason="opt-in local Excel integration"
 )
 def test_real_excel_replay(tmp_path):
     out = tmp_path / "demo"

@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from cellf import features
-from cellf.structure import NAMES, signals
+from cellml import features
+from cellml.structure import NAMES, signals
 
 
 def get(out, key, name):

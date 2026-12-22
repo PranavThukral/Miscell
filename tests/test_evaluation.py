@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from cellf.evaluation import Trial, choose_threshold, evaluate, failures
+from cellml.evaluation import Trial, choose_threshold, evaluate, failures
 
 S = "Train"
 

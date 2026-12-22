@@ -2,10 +2,10 @@
   "protocol": "After diagnosis on the same cases. Reuse established originals, no new holdout. Original flags on public and labeled books have unknown status.",
   "frozen": {
     "checkpoints/clean-101/model.json": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
-    "cellf/consolidation.py": "03521635294405a50c63f2acd6de3828c76d244aec26778f875c2dea4ff7beeb",
-    "tools/consolidation_cases.py": "4690a413046c9704e1cf6e73b7b8abfef0f30ecc774f1c07f61c6228f192fe97",
-    "cellf/block_faults.py": "d7f373f4b7c653f8ba5bb29bb6ef110edd86376eac062cd133373b6678b554a3",
-    "tools/study_consolidation.py": "2323929ee608103879efef43bec070ba94a6d2bd5a97fe0835e3e7bec779afef"
+    "cellml/consolidation.py": "03521635294405a50c63f2acd6de3828c76d244aec26778f875c2dea4ff7beeb",
+    "tools/consolidation_cases.py": "a7ee71122ced63b3c77628e994c6932c6e201fd44332ae0cf4575783d907404f",
+    "cellml/block_faults.py": "d7f373f4b7c653f8ba5bb29bb6ef110edd86376eac062cd133373b6678b554a3",
+    "tools/study_consolidation.py": "1c0de846d7a7c7b96b6e136adb2ecebf42f07526ff7ccdde5f2be68b5f8a0b03"
   },
   "rollups_sha256": "4199c72c6bb4242adefdf2a95c3394096707b26988e98ece36857be05b970745",
   "generated": {

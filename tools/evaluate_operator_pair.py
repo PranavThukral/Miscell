@@ -15,8 +15,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellf import benchmark, contrast, corpus, engine, pipeline, pretrain, scale
-from cellf.benchmark_data import read_labeled
+from cellml import benchmark, contrast, corpus, engine, pipeline, pretrain, scale
+from cellml.benchmark_data import read_labeled
 from tools.evaluate_external import check_external
 
 VARIANTS = ("base", "operator", "union")
@@ -186,7 +186,7 @@ def _map(fn, jobs, workers):
 
 def _operator(item, base, op, cut, review, sheets=None):
     """Measure eligibility on the same calls and sheets that produce the actual flags."""
-    from cellf.operator_review import Coverage
+    from cellml.operator_review import Coverage
 
     scope = {}
     if review is None:
@@ -265,7 +265,7 @@ def frozen_operator(model, cut, provenance_sha):
     """Check the operator's frozen record if the training run saved one."""
     packaged = model.parent / "results.json"
     if packaged.exists():
-        from cellf.operator_study import verify_package
+        from cellml.operator_study import verify_package
 
         record = json.loads(packaged.read_text(encoding="utf-8"))
         verify_package(model.parent, record, provenance_sha, cut)
@@ -286,13 +286,13 @@ def frozen_operator(model, cut, provenance_sha):
 
 
 def _load_operator(path):
-    from cellf.operators import load
+    from cellml.operators import load
 
     return load(path)
 
 
 def _review():
-    from cellf.operator_review import review
+    from cellml.operator_review import review
 
     return review
 

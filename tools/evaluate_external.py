@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellf import benchmark, contrast, corpus, engine, improve, pipeline, pretrain, scale
+from cellml import benchmark, contrast, corpus, engine, improve, pipeline, pretrain, scale
 from tools.compare_scale import verify_workbook
 
 

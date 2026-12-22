@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from cellf import features, tables
-from cellf.formulas import address
+from cellml import features, tables
+from cellml.formulas import address
 
 
 def signal(out, key, name):

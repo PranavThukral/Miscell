@@ -4,8 +4,8 @@ import time
 
 import pytest
 
-from cellf import augmented, relations
-from cellf.formulas import address, parse
+from cellml import augmented, relations
+from cellml.formulas import address, parse
 
 
 def signal(out, key, name):

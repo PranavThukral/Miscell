@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from cellf import contrast, corpus, engine, pipeline, pretrain, web
-from cellf.generalize import _read
+from cellml import contrast, corpus, engine, pipeline, pretrain, web
+from cellml.generalize import _read
 from tools.compare_scale import verify_workbook
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ def test_architecture_checkpoints_match_record_and_upload(name, hits, tmp_path):
     model = DEST / name / "model.json"
     verify_workbook(model)
     assert pretrain.digest(model) == entry["model_sha256"]
-    assert pretrain.digest(model.with_name("Cellf.xlsx")) == entry["workbook_sha256"]
+    assert pretrain.digest(model.with_name("CellML.xlsx")) == entry["workbook_sha256"]
     assert (
         entry["validation"]["threshold"]
         == entry["benchmark"]["threshold"]

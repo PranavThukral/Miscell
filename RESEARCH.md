@@ -1,14 +1,14 @@
 # Why a whole column can be wrong
 
-Cellf learns which cells look suspicious. The current model often needs a nearby example of the intended calculation. That makes a single bad copy much easier to find than a consistent error. These experiments tested whether a second view of the workbook can close that gap. The [measurements](checkpoints/architecture.json) include every architecture tested, the two new Excel checkpoints and the failed comparisons.
+CellML learns which cells look suspicious. The current model often needs a nearby example of the intended calculation. That makes a single bad copy much easier to find than a consistent error. These experiments tested whether a second view of the workbook can close that gap. The [measurements](checkpoints/architecture.json) include every architecture tested, the two new Excel checkpoints and the failed comparisons.
 
 ## See the failure in two minutes
 
-Run `python -m cellf serve --model checkpoints/clean-101/model.json` and open http://127.0.0.1:8765/. This explicitly selects the new research checkpoint. The website still uses one network per upload.
+Run `python -m cellml serve --model checkpoints/clean-101/model.json` and open http://127.0.0.1:8765/. This explicitly selects the new research checkpoint. The website still uses one network per upload.
 
-1. Upload [OneError.xlsx](examples/OneError.xlsx). In the Change column, H4 adds last year's sales instead of subtracting them. Last year was zero, so the value looks right. Cellf flags H4. The annual change in H8 is 5,600.
-2. Upload [RepeatedError.xlsx](examples/RepeatedError.xlsx). The same addition now appears in H2 through H8. The annual change is reported as 323,600. Cellf misses the entire column. Both files flag G8, a legitimate reported total entered as a number.
-3. Look at H2. The intended operation is 36,300 minus 37,000. The repeated error gives 73,300 instead of −700. The year and change headings explain which operation makes sense. Cellf's 101 numbers for H2 are identical for both formulas once all the copies agree. The [regression test](tests/test_architecture_checkpoints.py) checks this for all seven changed cells against the corrected workbook.
+1. Upload [OneError.xlsx](examples/OneError.xlsx). In the Change column, H4 adds last year's sales instead of subtracting them. Last year was zero, so the value looks right. CellML flags H4. The annual change in H8 is 5,600.
+2. Upload [RepeatedError.xlsx](examples/RepeatedError.xlsx). The same addition now appears in H2 through H8. The annual change is reported as 323,600. CellML misses the entire column. Both files flag G8, a legitimate reported total entered as a number.
+3. Look at H2. The intended operation is 36,300 minus 37,000. The repeated error gives 73,300 instead of −700. The year and change headings explain which operation makes sense. CellML's 101 numbers for H2 are identical for both formulas once all the copies agree. The [regression test](tests/test_architecture_checkpoints.py) checks this for all seven changed cells against the corrected workbook.
 
 These are synthetic examples selected after the study to illustrate the failure. The measured rate comes from the full paired experiment below.
 
@@ -16,14 +16,14 @@ These are synthetic examples selected after the study to illustrate the failure.
 
 - [Melford](https://www.microsoft.com/en-us/research/publication/melford-using-neural-networks-find-spreadsheet-errors/) learns where a formula should replace a number using surrounding cells. This motivates generating missing-formula examples from real workbooks. It is a narrower problem than checking every calculation.
 - [ExceLint](https://arxiv.org/abs/1901.11100) analyzes disruptions to rectangular regions. [TasiError](https://yakzhang.github.io/2021-issta-tasi.pdf) draws on table headers and their relationships. A copy can be spatially consistent while violating the meaning of a column. That distinction motivates the repeated-error test.
-- [GraphSAGE](https://arxiv.org/abs/1706.02216) learns from sampled neighborhoods, including for previously unseen nodes. Cellf tests a small adaptation that can train through Excel formulas. It averages the neighbors before encoding them, combines incoming and outgoing references and takes one step through the workbook. This loses direction, distance and individual exceptions.
-- [SpreadsheetCoder](https://research.google/blog/predicting-spreadsheet-formulas-from-semi-structured-contexts/) predicts formula structure and then ranges from context including headers. [FORTAP](https://arxiv.org/abs/2109.07323) uses formulas as supervision for reasoning about references and calculations. Together they suggest an auxiliary task that hides repeated copies and predicts the intended calculation. Their formula prediction results do not measure error detection on Cellf's data.
+- [GraphSAGE](https://arxiv.org/abs/1706.02216) learns from sampled neighborhoods, including for previously unseen nodes. CellML tests a small adaptation that can train through Excel formulas. It averages the neighbors before encoding them, combines incoming and outgoing references and takes one step through the workbook. This loses direction, distance and individual exceptions.
+- [SpreadsheetCoder](https://research.google/blog/predicting-spreadsheet-formulas-from-semi-structured-contexts/) predicts formula structure and then ranges from context including headers. [FORTAP](https://arxiv.org/abs/2109.07323) uses formulas as supervision for reasoning about references and calculations. Together they suggest an auxiliary task that hides repeated copies and predicts the intended calculation. Their formula prediction results do not measure error detection on CellML's data.
 
 ## One network, three views
 
 The control uses 101 inputs, including engineered neighbor and dependency signals. The experiment also builds two 101-number averages. One describes nearby cells along the copy direction. The other describes cells read by the formula or referring to it, including direct cross-sheet references. An empty neighborhood gets the target's own vector so its gap is zero.
 
-The [neighborhood code](cellf/neighborhoods.py) considers up to four peers per side within 16 cells on a selected axis. It samples up to 16 precedents and 16 dependents. Large range scans stop at 256 supported cells. It cannot resolve arbitrary dynamic links. Python constructs the input rows and Excel performs the learning.
+The [neighborhood code](cellml/neighborhoods.py) considers up to four peers per side within 16 cells on a selected axis. It samples up to 16 precedents and 16 dependents. Large range scans stop at 256 supported cells. It cannot resolve arbitrary dynamic links. Python constructs the input rows and Excel performs the learning.
 
 ```text
 h(x)  = tanh(Wx + b)
@@ -31,9 +31,9 @@ u,p,d = h(target), h(peer mean), h(reference mean)
 score = sigmoid(c + a·u + v·(u−p)² + w·(u−d)²)
 ```
 
-The squares are elementwise. All three paths use the same 32 hidden units. In the [trained graph workbook](checkpoints/contrast/Cellf.xlsx), Batch holds the three views, Forward computes the representations, Gradients computes all three contributions to the loss derivative and Next adds their contributions to each shared weight update. Weights holds the saved parameters. The controller writes numeric batches and advances Excel. A separate NumPy implementation checks every run.
+The squares are elementwise. All three paths use the same 32 hidden units. In the [trained graph workbook](checkpoints/contrast/CellML.xlsx), Batch holds the three views, Forward computes the representations, Gradients computes all three contributions to the loss derivative and Next adds their contributions to each shared weight update. Weights holds the saved parameters. The controller writes numeric batches and advances Excel. A separate NumPy implementation checks every run.
 
-The encoder has 32 × 102 parameters including biases. The output has 97. That gives 3,361 total, just 64 more than the [control](checkpoints/clean-101/Cellf.xlsx). Across the three supervised stages, Excel made 5,530 updates. The largest absolute discrepancy from NumPy across the graph weights, scores and loss was below 2 × 10⁻¹⁵. This validates the calculation. Prediction quality is a separate question.
+The encoder has 32 × 102 parameters including biases. The output has 97. That gives 3,361 total, just 64 more than the [control](checkpoints/clean-101/CellML.xlsx). Across the three supervised stages, Excel made 5,530 updates. The largest absolute discrepancy from NumPy across the graph weights, scores and loss was below 2 × 10⁻¹⁵. This validates the calculation. Prediction quality is a separate question.
 
 ## How the comparison was controlled
 
@@ -87,7 +87,7 @@ The [repair diagnostic](tools/repair_coverage.py) explains what goes wrong. Of 4
 
 ## A controlled test of the explanation
 
-The [generator](cellf/block_faults.py) attempted 512 synthetic exercises. It kept 328 distinct, computable runs of three or more formulas, preserving intentional exceptions. The seven families also occur in training. These are stress tests. Each clean workbook has a single-error version and a version where the same error is translated throughout the run. Target address and target formula stay fixed between fault versions.
+The [generator](cellml/block_faults.py) attempted 512 synthetic exercises. It kept 328 distinct, computable runs of three or more formulas, preserving intentional exceptions. The seven families also occur in training. These are stress tests. Each clean workbook has a single-error version and a version where the same error is translated throughout the run. Target address and target formula stay fixed between fault versions.
 
 | Model | Single error found | Same target after fill | Any changed cell after fill | Entire run indistinguishable from clean |
 |---|---:|---:|---:|---:|
@@ -121,7 +121,7 @@ The two demo files and archived weights work offline. After installing the proje
 
 ```powershell
 python -m pytest -q tests/test_architecture_checkpoints.py tests/test_fault_structure.py
-python -m cellf.block_faults checkpoints/clean-101/model.json checkpoints/contrast/model.json --out blocks-check.json
+python -m cellml.block_faults checkpoints/clean-101/model.json checkpoints/contrast/model.json --out blocks-check.json
 ```
 
 The full experiment needs Windows desktop Excel, the benchmark cache and the 14,000-book row cache in `outputs/scale/trained` from [the bulk training instructions](REPRODUCE.md#training-on-public-workbooks). Keep archives and decoded data local. Skip the external download and preparation commands if the verified files already exist. These runs reject overwrites.
@@ -132,12 +132,12 @@ python -m tools.external_labels fetch
 python -m tools.external_labels build
 python -m tools.external_labels leakage
 $root = "outputs/reproduction"
-python -m cellf.pretrain --out "$root/clean-start" --exclude-external outputs/external/leakage.json
-python -m cellf.generalize train --source "$root/clean-start" --out "$root/final" --extended roles --workers 4
-python -m cellf.graph_study --source "$root/clean-start" --control "$root/final" --out "$root/contrast2"
-python -m cellf.graph_refine --control "$root/final" --graph "$root/contrast2" --export-control "$root/control" --out "$root/contrast-refined"
+python -m cellml.pretrain --out "$root/clean-start" --exclude-external outputs/external/leakage.json
+python -m cellml.generalize train --source "$root/clean-start" --out "$root/final" --extended roles --workers 4
+python -m cellml.graph_study --source "$root/clean-start" --control "$root/final" --out "$root/contrast2"
+python -m cellml.graph_refine --control "$root/final" --graph "$root/contrast2" --export-control "$root/control" --out "$root/contrast-refined"
 foreach ($run in "control","contrast2","final","contrast-refined") {
-    python -m cellf.generalize evaluate --out "$root/$run"
+    python -m cellml.generalize evaluate --out "$root/$run"
     python -m tools.evaluate_external "$root/$run" --workers 4
 }
 python -m tools.repair_coverage --out "$root/repair-coverage.json"

@@ -6,8 +6,8 @@ import json
 import subprocess
 from pathlib import Path
 
-from cellf import pretrain
-from cellf.benchmark_data import PARSER, PARSER_SHA, _obtain
+from cellml import pretrain
+from cellml.benchmark_data import PARSER, PARSER_SHA, _obtain
 from tools import external_labels as ext
 
 

@@ -10,9 +10,9 @@ from zipfile import ZipFile
 import numpy as np
 import pytest
 
-from cellf import engine, web
-from cellf.features import FEATURE_NAMES
-from cellf.xlsx import read_book
+from cellml import engine, web
+from cellml.features import FEATURE_NAMES
+from cellml.xlsx import read_book
 
 CAMPUS = engine.ASSETS / "Campus.xlsx"
 DEMO = Path("outputs/demo")
@@ -99,7 +99,7 @@ def test_packaged_models_report_coverage_and_preserve_the_workbook(tmp_path):
         gen.close()
 
 
-@pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+@pytest.mark.skipif(os.environ.get("CELLML_TEST_BROWSER") != "1", reason="opt-in Chrome test")
 def test_browser_displays_when_operator_network_could_run():
     from playwright.sync_api import sync_playwright
 
@@ -131,7 +131,7 @@ def test_static_pages_and_headers(server):
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert call(server, "GET", "/app.js")[0] == 200
     assert b'id="profiles" hidden' in body
-    assert post(server, "/audit/one", **{"X-Cellf-Profile": "cell"})[0] == 400
+    assert post(server, "/audit/one", **{"X-CellML-Profile": "cell"})[0] == 400
     assert call(server, "GET", "/", host=f"localhost:{server}")[0] == 200
     for path in ["/web.py", "/../web.py", "/%2e%2e/pipeline.py", "/app.js?x=1", "/index.html"]:
         assert call(server, "GET", path)[0] == 404
@@ -145,9 +145,9 @@ def test_showcase_profiles_are_allowlisted_and_include_the_lesson():
         for path in ["/learn.html", "/learn.js", *web.WORKBOOKS]:
             assert call(port, "GET", path)[0] == 200
         assert call(port, "GET", "/checkpoints/clean-101/model.json")[0] == 404
-        assert post(port, "/audit/one", **{"X-Cellf-Profile": "../model.json"})[0] == 400
+        assert post(port, "/audit/one", **{"X-CellML-Profile": "../model.json"})[0] == 400
         for name, cutoff in [("cell", 0.4831), ("graph", 0.6137), ("operator", 0.4831)]:
-            code, _, body = post(port, "/audit/repeated", **{"X-Cellf-Profile": name})
+            code, _, body = post(port, "/audit/repeated", **{"X-CellML-Profile": name})
             assert code == 200
             result = json.loads(body)
             assert round(result["threshold"], 4) == cutoff
@@ -158,7 +158,7 @@ def test_showcase_profiles_are_allowlisted_and_include_the_lesson():
         gen.close()
 
 
-@pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+@pytest.mark.skipif(os.environ.get("CELLML_TEST_BROWSER") != "1", reason="opt-in Chrome test")
 def test_switch_profiles_on_same_file():
     from playwright.sync_api import sync_playwright
 
@@ -253,7 +253,7 @@ def test_sample_matches_cli_demo_output():
     assert result == expected
 
 
-@pytest.mark.skipif(os.environ.get("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+@pytest.mark.skipif(os.environ.get("CELLML_TEST_BROWSER") != "1", reason="opt-in Chrome test")
 @pytest.mark.parametrize(
     "model,expected",
     [

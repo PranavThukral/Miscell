@@ -4,10 +4,10 @@ import re
 import numpy as np
 import pytest
 
-from cellf import engine, pipeline, scale
-from cellf.benchmark_data import Labeled
-from cellf.corpus import demo_books, fingerprint, mutate
-from cellf.features import EXTENDED_NAMES
+from cellml import engine, pipeline, scale
+from cellml.benchmark_data import Labeled
+from cellml.corpus import demo_books, fingerprint, mutate
+from cellml.features import EXTENDED_NAMES
 
 CALLS = []
 
@@ -177,7 +177,7 @@ def test_end_to_end_freezes_threshold_and_preserves_results(tmp_path, monkeypatc
         k for p in locked.values() for k in p
     }
     assert provenance["strong_source"]["books"] == locked["train"]
-    for name in ("Campus.json", "test-failures.json", "training.json", "Cellf.xlsx"):
+    for name in ("Campus.json", "test-failures.json", "training.json", "CellML.xlsx"):
         assert (out / name).exists()
     assert json.loads(baseline.read_text())["threshold"] == 0.5
     with pytest.raises(FileExistsError):

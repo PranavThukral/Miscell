@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from cellf import pretrain
+from cellml import pretrain
 from tools import evaluate_operator_pair as pair
 
 

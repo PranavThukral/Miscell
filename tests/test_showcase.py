@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from openpyxl import load_workbook
 
-from cellf import cli, pipeline
-from cellf.showcase import MAIN, PROFILES, SAMPLES
-from cellf.xlsx import read_book
+from cellml import cli, pipeline
+from cellml.showcase import MAIN, PROFILES, SAMPLES
+from cellml.xlsx import read_book
 from tools.package_showcase import build
 
 
@@ -20,7 +20,7 @@ def test_default_audit_ignores_stale_training_files(tmp_path, monkeypatch):
         model = tmp_path / "outputs" / folder / "model.json"
         model.parent.mkdir(parents=True)
         model.write_text("invalid old checkpoint")
-    monkeypatch.setattr(sys, "argv", ["cellf", "audit", str(SAMPLES["/audit/one"])])
+    monkeypatch.setattr(sys, "argv", ["cellml", "audit", str(SAMPLES["/audit/one"])])
     cli.main()
     data = json.loads((tmp_path / "outputs/audit/OneError.json").read_text())
     assert data["threshold"] == json.loads(MAIN.read_text())["threshold"]
@@ -50,7 +50,7 @@ def test_lesson_scores_and_indistinguishable_copy():
 
 
 def test_practice_weight_update_matches_workbook_and_lesson():
-    book = load_workbook(MAIN.with_name("Cellf.xlsx"), read_only=True, data_only=True)
+    book = load_workbook(MAIN.with_name("CellML.xlsx"), read_only=True, data_only=True)
     try:
         batch = book["Batch"].iter_rows(
             min_row=5, max_row=36, min_col=2, max_col=104, values_only=True
@@ -69,18 +69,18 @@ def test_practice_weight_update_matches_workbook_and_lesson():
 
 
 def test_portable_archive_is_self_contained(tmp_path):
-    archive = tmp_path / "Cellf.zip"
+    archive = tmp_path / "CellML.zip"
     build(archive)
     with ZipFile(archive) as bundle:
         members = bundle.namelist()
         assert sum(name.endswith("model.json") for name in members) == 3
-        assert sum(name.endswith("Cellf.xlsx") for name in members) == 3
+        assert sum(name.endswith("CellML.xlsx") for name in members) == 3
         assert not any("outputs/" in name for name in members)
         bundle.extractall(tmp_path)
-    root = tmp_path / "Cellf"
+    root = tmp_path / "CellML"
     lesson = (root / "Start here.html").read_text("utf-8")
     assert 'href="../../' not in lesson
-    assert 'src="cellf/web_assets/learn.js"' in lesson
+    assert 'src="cellml/web_assets/learn.js"' in lesson
     subprocess.run(
         [
             sys.executable,
@@ -88,8 +88,8 @@ def test_portable_archive_is_self_contained(tmp_path):
             "-c",
             """import sys, pathlib
 sys.path.insert(0, str(pathlib.Path.cwd()))
-from cellf import web
-assert pathlib.Path(web.__file__).resolve().parent == pathlib.Path.cwd() / 'cellf'
+from cellml import web
+assert pathlib.Path(web.__file__).resolve().parent == pathlib.Path.cwd() / 'cellml'
 for name, (model, operator) in web.PROFILES.items():
     result = web.run_audit(web.SAMPLES['/audit/repeated'].read_bytes(), model, operator)
     assert [r['address'] for r in result['findings']] == ['G8']
@@ -102,18 +102,18 @@ for name, (model, operator) in web.PROFILES.items():
     )
 
 
-@pytest.mark.skipif(os.getenv("CELLF_TEST_BROWSER") != "1", reason="opt-in Chrome test")
+@pytest.mark.skipif(os.getenv("CELLML_TEST_BROWSER") != "1", reason="opt-in Chrome test")
 def test_offline_lesson(tmp_path):
     from playwright.sync_api import sync_playwright
 
-    build(tmp_path / "Cellf.zip")
-    with ZipFile(tmp_path / "Cellf.zip") as archive:
+    build(tmp_path / "CellML.zip")
+    with ZipFile(tmp_path / "CellML.zip") as archive:
         archive.extractall(tmp_path)
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 375, "height": 780})
         page.set_default_timeout(5000)
-        page.goto((tmp_path / "Cellf/Start here.html").as_uri())
+        page.goto((tmp_path / "CellML/Start here.html").as_uri())
         assert page.locator("#portable").is_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator("#copied").click()

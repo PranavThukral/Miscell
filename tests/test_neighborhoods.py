@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from cellf import augmented, neighborhoods
-from cellf.features import FeatureRow
-from cellf.formulas import address
+from cellml import augmented, neighborhoods
+from cellml.features import FeatureRow
+from cellml.formulas import address
 
 W = 3
 

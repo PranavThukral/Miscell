@@ -1,5 +1,5 @@
-from cellf import mapping
-from cellf.formulas import address
+from cellml import mapping
+from cellml.formulas import address
 
 
 def linked(rows=6, cols=4, make=lambda ref: f"={ref}*1.1"):

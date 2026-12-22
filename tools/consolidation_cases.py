@@ -32,8 +32,8 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from cellf.corpus import Book, Key, evaluate
-from cellf.formulas import address, col_letters, quote_sheet
+from cellml.corpus import Book, Key, evaluate
+from cellml.formulas import address, col_letters, quote_sheet
 
 FAMILIES = ("horizontal", "vertical")
 KINDS = ("clean", "omitted", "duplicate", "wrong_address")

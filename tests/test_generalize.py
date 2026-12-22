@@ -4,8 +4,8 @@ import os
 import numpy as np
 import pytest
 
-from cellf import augmented, engine, generalize, pipeline, scale
-from cellf.xlsx import read_book
+from cellml import augmented, engine, generalize, pipeline, scale
+from cellml.xlsx import read_book
 
 
 def test_synthetic_controls_do_not_depend_on_new_explanations():
@@ -56,14 +56,14 @@ def test_no_refinement_can_win_by_sacrificing_held_out_threshold_or_macro_score(
     assert generalize.objections(start, start) == ["validation"]
 
 
-@pytest.mark.skipif(os.environ.get("CELLF_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_excel_learns_the_final_input(tmp_path):
     schema = augmented.names(augmented.ROLES)
     x = np.zeros((64, len(schema)))
     x[32:, -1] = 1
     parent = engine.initial(len(schema), 32, np.random.default_rng(88))
     fit, log = engine.train(
-        x, x[:, -1], schema, tmp_path / "Cellf.xlsx", start_from=parent, epochs=2
+        x, x[:, -1], schema, tmp_path / "CellML.xlsx", start_from=parent, epochs=2
     )
     assert np.any(fit.w[:, -1] != parent.w[:, -1])
     assert max(log["max_abs_difference"].values()) < 1e-8

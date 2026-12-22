@@ -5,11 +5,11 @@ import numpy as np
 import pytest
 from openpyxl import load_workbook
 
-import cellf
-from cellf import augmented, diagnostics, engine, pipeline
-from cellf.continue_training import widen
-from cellf.features import EXTENDED_NAMES
-from cellf.xlsx import read_book
+import cellml
+from cellml import augmented, diagnostics, engine, pipeline
+from cellml.continue_training import widen
+from cellml.features import EXTENDED_NAMES
+from cellml.xlsx import read_book
 
 
 def test_accuracy_and_interchangeable_vectors():
@@ -87,8 +87,8 @@ def test_whole_table_context_joins_by_cell_and_rejects_bad_signals(monkeypatch):
     b = {("S", "A1"): 2, key: "=A1*3"}
     tables = SimpleNamespace(NAMES=("table_test",), signals=lambda *_: {key: ((0.25,), ("test",))})
     structure = SimpleNamespace(NAMES=("structure_test",), signals=lambda *_: {})
-    monkeypatch.setattr(cellf, "tables", tables, raising=False)
-    monkeypatch.setattr(cellf, "structure", structure, raising=False)
+    monkeypatch.setattr(cellml, "tables", tables, raising=False)
+    monkeypatch.setattr(cellml, "structure", structure, raising=False)
     base = augmented.extract(b, extended=True)
     wide = augmented.extract(b, extended=augmented.TABLE)
     assert wide[key].values == base[key].values + (0.25, 0.0)

@@ -3,8 +3,8 @@ import math
 
 import pytest
 
-from cellf.features import FEATURE_NAMES, FeatureRow, extract
-from cellf.formulas import parse, parse_ref, translate
+from cellml.features import FEATURE_NAMES, FeatureRow, extract
+from cellml.formulas import parse, parse_ref, translate
 
 
 def test_translated_range_crosses_mixed_anchors():
@@ -31,7 +31,7 @@ def sales(n=10, sheet="S"):
 
 
 def training_grid():
-    """Weight updates shaped like Cellf's Training!U6, copied down and across."""
+    """Weight updates shaped like CellML's Training!U6, copied down and across."""
     book = {("Labels", "A15"): "Rate", ("Labels", "B15"): 0.1}
     cols = "UVWX"
     inputs = "JKLM"

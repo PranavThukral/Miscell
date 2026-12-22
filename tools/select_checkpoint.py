@@ -6,8 +6,8 @@ import json
 import shutil
 from pathlib import Path
 
-from cellf import benchmark, diagnostics, engine, pipeline, scale
-from cellf.benchmark_data import read_labeled
+from cellml import benchmark, diagnostics, engine, pipeline, scale
+from cellml.benchmark_data import read_labeled
 from tools.compare_scale import verify_provenance, verify_workbook
 
 
@@ -104,7 +104,7 @@ def run(reference, candidates, research, out):
     if _digest(folder / "provenance.json") != _digest(reference / "provenance.json"):
         raise ValueError("Selected checkpoint used different pretraining data")
     source = verify_provenance(folder, {"groups": groups}, allow_code_change=True)
-    for name in ("model.json", "Cellf.xlsx"):
+    for name in ("model.json", "CellML.xlsx"):
         shutil.copyfile(folder / name, out / name)
     shutil.copyfile(folder / "provenance.json", out / "provenance.json")
     if _digest(out / "model.json") != chosen["model_sha256"]:

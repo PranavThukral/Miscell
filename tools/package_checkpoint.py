@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 import numpy as np
 
-from cellf import engine, pipeline
+from cellml import engine, pipeline
 
 
 def package(source, model, dest):

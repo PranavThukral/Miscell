@@ -12,15 +12,15 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellf import consolidation, pretrain, rollups
+from cellml import consolidation, pretrain, rollups
 from tools import real_reference_study as study
 from tools.study_consolidation import BASE
 
 FILES = (
     BASE,
-    Path("cellf/mapping.py"),
-    Path("cellf/consolidation.py"),
-    Path("cellf/rollups.py"),
+    Path("cellml/mapping.py"),
+    Path("cellml/consolidation.py"),
+    Path("cellml/rollups.py"),
     Path("tools/real_reference_study.py"),
     Path("tools/reference_transfer.py"),
 )
@@ -63,7 +63,7 @@ def prepare(out, workers):
 
 
 def _independent_flags(book):
-    from cellf.mapping import findings
+    from cellml.mapping import findings
 
     raw = set(consolidation.findings(book))
     narrow = set(rollups.candidates(book)) & raw
@@ -109,7 +109,7 @@ def _save(out, data):
 
 
 def reported_faults():
-    from cellf import benchmark_data, mapping
+    from cellml import benchmark_data, mapping
     from tools import external_labels
 
     books = benchmark_data.read_labeled(study.SPLIT.parent)

@@ -1,4 +1,4 @@
-"""Fetch public real-world spreadsheet corpora for Cellf scale training.
+"""Fetch public real-world spreadsheet corpora for CellML scale training.
 
 Run with an isolated interpreter that has ``requests``, ``py7zr`` and ``olefile``:
 
@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1] / "outputs" / "scale"
 DATASETS = ("enron", "euses", "fuse")
 MAX_BYTES = 64 << 20  # skip workbooks larger than this
 MAX_PART = 256 << 20  # cap on any single decompressed OOXML part
-UA = {"User-Agent": "cellf-corpus-fetch/1.0 (research; static analysis only)"}
+UA = {"User-Agent": "cellml-corpus-fetch/1.0 (research; static analysis only)"}
 
 ENRON_URL = "https://ndownloader.figshare.com/files/3242531"
 ENRON_MD5 = "188ec98d04c83a4725d9205cc75ce5a2"

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from cellf import block_faults, corpus
+from cellml import block_faults, corpus
 from tools import masked_operator, repair_coverage
 
 

@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
-from cellf import block_faults, contrast, pipeline
+from cellml import block_faults, contrast, pipeline
 
 BASE = Path("checkpoints/clean-101/model.json")
 SEED = 392801
@@ -27,7 +27,7 @@ def _model():
 
 
 def flags(book):
-    from cellf.consolidation import findings
+    from cellml.consolidation import findings
 
     net, cut, mode = _model()
     scores = pipeline.predict(contrast.extract(book, extended=mode), net)
@@ -110,7 +110,7 @@ def _real(job):
 
 
 def real(pool):
-    from cellf.benchmark_data import read_labeled
+    from cellml.benchmark_data import read_labeled
     from tools.external_labels import read_external
 
     research = Path("outputs/research")
@@ -149,9 +149,9 @@ def hashes():
         str(p.as_posix()): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         for p in [
             BASE,
-            Path("cellf/consolidation.py"),
+            Path("cellml/consolidation.py"),
             Path("tools/consolidation_cases.py"),
-            Path("cellf/block_faults.py"),
+            Path("cellml/block_faults.py"),
             Path("tools/study_consolidation.py"),
         ]
     }

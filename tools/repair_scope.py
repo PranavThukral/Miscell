@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from cellf import engine, formulas, operator_features, operators, pretrain
+from cellml import engine, formulas, operator_features, operators, pretrain
 from tools.external_labels import read_external
 
 

@@ -4,9 +4,9 @@ import os
 import numpy as np
 import pytest
 
-from cellf import benchmark, bulk, engine, pairs, pretrain, scale, stability
-from cellf.benchmark_data import Labeled
-from cellf.features import FEATURE_NAMES
+from cellml import benchmark, bulk, engine, pairs, pretrain, scale, stability
+from cellml.benchmark_data import Labeled
+from cellml.features import FEATURE_NAMES
 
 
 def _cache(folder):
@@ -52,11 +52,11 @@ def test_pretrain_only_reconstructs_bulk_rows(tmp_path):
         pretrain.training_rows(tmp_path, "split", set())
 
 
-@pytest.mark.skipif(os.environ.get("CELLF_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_training_count_does_not_overflow_byte_labels(tmp_path):
     y = np.repeat(np.array([0, 1], dtype=np.int8), 256)
     x = np.random.default_rng(31).normal(0, 0.2, (len(y), len(FEATURE_NAMES)))
-    _, log = engine.train(x, y, FEATURE_NAMES, tmp_path / "Cellf.xlsx", epochs=1)
+    _, log = engine.train(x, y, FEATURE_NAMES, tmp_path / "CellML.xlsx", epochs=1)
     assert log["positives"] == 256
 
 

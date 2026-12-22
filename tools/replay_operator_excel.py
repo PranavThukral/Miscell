@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from cellf import engine, operator_features, operators, pretrain
-from cellf import operator_study as study
+from cellml import engine, operator_features, operators, pretrain
+from cellml import operator_study as study
 
 
 def validated_inputs(source, checkpoint, provenance):
@@ -20,7 +20,7 @@ def validated_inputs(source, checkpoint, provenance):
         source / "data.npz"
     ) != frozen["data_sha256"]:
         raise ValueError("Inputs or checkpoint do not match the frozen run")
-    saved, _, _ = operators.read_workbook(checkpoint / "Cellf.xlsx")
+    saved, _, _ = operators.read_workbook(checkpoint / "CellML.xlsx")
     np.testing.assert_array_equal(saved.w, previous.w)
     np.testing.assert_array_equal(saved.v, previous.v)
     chosen = record["selection"]["chosen"]
@@ -59,12 +59,12 @@ def compare(previous, current, cut, data):
 
 def replay(source, checkpoint, provenance, out):
     if engine.spreadsheet() != "excel":
-        raise ValueError("Set CELLF_SPREADSHEET=excel for a desktop Excel reproduction")
+        raise ValueError("Set CELLML_SPREADSHEET=excel for a desktop Excel reproduction")
     previous, cut, record, x, y, data = validated_inputs(source, checkpoint, provenance)
     settings = {k: record["selection"]["chosen"][k] for k in ("seed", "rate", "epochs", "power")}
     out.mkdir(parents=True, exist_ok=False)
     print("Verified frozen inputs. Running desktop Excel on", len(y), "rows.", flush=True)
-    model, log = operators.train(x, y, out / "Cellf.xlsx", **settings)
+    model, log = operators.train(x, y, out / "CellML.xlsx", **settings)
     engine.dump(out / "training.json", log)
     if log["engine"] != "Excel" or log["updates"] != record["training"]["updates"]:
         raise ValueError("Unexpected spreadsheet engine or update count")
@@ -75,7 +75,7 @@ def replay(source, checkpoint, provenance, out):
     (out / "model.json").write_bytes(
         (json.dumps(exported, indent=2, allow_nan=False) + "\n").encode()
     )
-    study.sanitize(out / "Cellf.xlsx", out / "Excel.xlsx")
+    study.sanitize(out / "CellML.xlsx", out / "Excel.xlsx")
     saved, _, _ = operators.read_workbook(out / "Excel.xlsx")
     np.testing.assert_array_equal(saved.w, model.w)
     np.testing.assert_array_equal(saved.v, model.v)

@@ -2,7 +2,7 @@
   "checkpoint": "b46a9f8",
   "verified_with": "a593139",
   "model": "checkpoints/patterns-101/model.json",
-  "workbook": "checkpoints/patterns-101/Cellf.xlsx",
+  "workbook": "checkpoints/patterns-101/CellML.xlsx",
   "locked_split_sha256": "533d929aaddbc5e99d0c5b64190e7c9868b93de056ce3e4bab45e9849a25d203",
   "training_inputs": {
     "books": 14000,

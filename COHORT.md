@@ -25,7 +25,7 @@ The network alone found 1,315 listed cells but raised 31,007 flags on WS1011. Re
 
 ## What changed
 
-The [Excel workbook](checkpoints/cohort/Cellf.xlsx) has 20 inputs, 12 tanh units and one sigmoid output. The hidden layer has 252 weights and biases. The output has 13. Training used seed 17, batches of 32, a learning rate of 0.15, six passes and a score cutoff of 0.50. The final [training log](checkpoints/cohort/training.json) records 5,297 series from 256 synthetic tasks, including 256 planted errors. Balancing the classes by sampling positives increased the number of updates to 1,896. Excel's weights agreed with NumPy to within 1.4 × 10⁻¹⁵. No student data went into weight updates.
+The [Excel workbook](checkpoints/cohort/CellML.xlsx) has 20 inputs, 12 tanh units and one sigmoid output. The hidden layer has 252 weights and biases. The output has 13. Training used seed 17, batches of 32, a learning rate of 0.15, six passes and a score cutoff of 0.50. The final [training log](checkpoints/cohort/training.json) records 5,297 series from 256 synthetic tasks, including 256 planted errors. Balancing the classes by sampling positives increased the number of updates to 1,896. Excel's weights agreed with NumPy to within 1.4 × 10⁻¹⁵. No student data went into weight updates.
 
 The first 192-task pilot and a longer 384-task run led to a 256-task trial with 5,290 examples. Stress tests exposed false mismatches around inserted columns, ambiguous duplicate caches, nonnumeric inputs, equivalent expressions, decimal conversions and propagated errors. The final training run used corrected matching and randomized where peers make mistakes independently. All 265 fitted values changed. The hidden size, rate and cutoff stayed fixed between the last two runs.
 
@@ -35,10 +35,10 @@ In the final development controls, 55 of 96 injected changes were flagged and on
 
 ## Reproduce
 
-Use independent solutions to the same problem with the same input values. Put one file per other author in a folder and keep every version by the target author out of it. The local command cannot infer authorship. Use workbooks with saved calculation results. Cellf does not recalculate them.
+Use independent solutions to the same problem with the same input values. Put one file per other author in a folder and keep every version by the target author out of it. The local command cannot infer authorship. Use workbooks with saved calculation results. CellML does not recalculate them.
 
 ```
-python -m cellf peers target.xlsx --peers other-solutions --out outputs/peer-review
+python -m cellml peers target.xlsx --peers other-solutions --out outputs/peer-review
 ```
 
 The command writes a highlighted copy and a JSON report with coverage. No supported comparison means no conclusion. Missing formulas or saved results can leave whole runs unchecked. Inspect the reason and the original workbook before considering an edit.

@@ -1,7 +1,7 @@
 {
   "protocol": "Recover the stored column of the first moving same-row reference in each vertical run of at least three. Condition on at least two candidates including the original. Fractional credit for ties. Bootstrap whole validation layouts, 2000 draws with seed 17. Stored references are weak labels. No fault detection metric or external test.",
   "provenance_sha256": "db3593795c7cf120b8e9cbc4b67da7d1934ecff4a059c0d95c3309cad32eff05",
-  "source_sha256": "ed6394f0e451c0af62f35c6d7bbcacddde7087967a37e371ea0d3f1ed041555d",
+  "source_sha256": "2a819df1c4f4c27c2033559f8f34f63207ca6e26836f9e3112eef91ffb660aec",
   "radius": 8,
   "cap": 16,
   "ridge": 0.001,

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 
-from cellf import cli, rollups, xlsx
+from cellml import cli, rollups, xlsx
 
 
 def book():
@@ -63,7 +63,7 @@ def test_link_option_catches_repeated_shift_even_when_there_are_no_totals(tmp_pa
     assert not rollups.audit(source, tmp_path / "default")["findings"]
     out = tmp_path / "with-links"
     monkeypatch.setattr(
-        "sys.argv", ["cellf", "rollups", str(source), "--include-links", "--out", str(out)]
+        "sys.argv", ["cellml", "rollups", str(source), "--include-links", "--out", str(out)]
     )
     cli.main()
     result = json.loads((out / "Links.rollups.json").read_bytes())
@@ -85,7 +85,7 @@ def test_cli_writes_separate_report_and_unchanged_formulas(tmp_path, monkeypatch
     w.save(source)
     before = source.read_bytes()
     out = tmp_path / "review"
-    monkeypatch.setattr("sys.argv", ["cellf", "rollups", str(source), "--out", str(out)])
+    monkeypatch.setattr("sys.argv", ["cellml", "rollups", str(source), "--out", str(out)])
     cli.main()
     assert "5 flagged cells" in capsys.readouterr().out
     result = json.loads((out / "Totals.rollups.json").read_bytes())

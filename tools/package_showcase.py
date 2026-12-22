@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from cellf.showcase import PROFILES, ROOT, SAMPLES
+from cellml.showcase import PROFILES, ROOT, SAMPLES
 
 MODULES = """
 __init__ augmented context contrast corpus engine evaluation features formula_patterns
@@ -23,31 +23,31 @@ ASSETS = (
 
 def build(destination: Path):
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]
-    files = [ROOT / "cellf" / f"{mod}.py" for mod in MODULES]
-    files.extend(ROOT / "cellf/web_assets" / name for name in ASSETS)
+    files = [ROOT / "cellml" / f"{mod}.py" for mod in MODULES]
+    files.extend(ROOT / "cellml/web_assets" / name for name in ASSETS)
     files.extend(SAMPLES.values())
     for model in {p for pair in PROFILES.values() for p in pair if p}:
-        files.extend((model, model.with_name("Cellf.xlsx")))
+        files.extend((model, model.with_name("CellML.xlsx")))
 
     entries = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files}
     entries["requirements.txt"] = ("\n".join(metadata["dependencies"]) + "\n").encode()
-    entries["cellf/__main__.py"] = b"from .web import serve\n\nserve()\n"
+    entries["cellml/__main__.py"] = b"from .web import serve\n\nserve()\n"
     # Make the lesson the entry point as well as part of the local web app.
-    lesson = entries["cellf/web_assets/learn.html"].decode()
-    lesson = lesson.replace('href="style.css"', 'href="cellf/web_assets/style.css"')
-    lesson = lesson.replace('src="learn.js"', 'src="cellf/web_assets/learn.js"')
+    lesson = entries["cellml/web_assets/learn.html"].decode()
+    lesson = lesson.replace('href="style.css"', 'href="cellml/web_assets/style.css"')
+    lesson = lesson.replace('src="learn.js"', 'src="cellml/web_assets/learn.js"')
     entries["Start here.html"] = lesson.replace('href="../../', 'href="').encode()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(destination, "w") as bundle:
         for name, data in sorted(entries.items()):
-            item = ZipInfo("Cellf/" + name)
+            item = ZipInfo("CellML/" + name)
             item.external_attr = 0o100644 << 16
             bundle.writestr(item, data, compress_type=ZIP_DEFLATED, compresslevel=9)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("dist/Cellf.zip"))
+    parser.add_argument("--out", type=Path, default=Path("dist/CellML.zip"))
     args = parser.parse_args()
     build(args.out)
     print(args.out.resolve())

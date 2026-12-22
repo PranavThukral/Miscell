@@ -6,7 +6,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellf import benchmark_data, block_faults, pretrain, rollups
+from cellml import benchmark_data, block_faults, pretrain, rollups
 from tools import consolidation_cases, external_labels, real_reference_study, study_consolidation
 
 

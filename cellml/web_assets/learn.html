@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CellML · Learn machine learning with one spreadsheet</title>
+<link rel="stylesheet" href="style.css">
+<script src="learn.js" defer></script>
+</head>
+<body class="lesson">
+<header><a id="home" href="/" hidden>CellML · Review a file</a><span>CellML / First lesson</span><a href="#reading">Reading list</a></header>
+<main>
+<h1>Can you spot the mistake in H4?</h1>
+<p>Start with a sales report. “Change” means this year minus last year. Services earned 4,600 this year and zero last year. H4 shows 4,600. Would you sign off on that number?</p>
+<noscript>Enable JavaScript for the practice controls. The explanations and workbook links work without it.</noscript>
+<div class="experiment">
+  <div class="actions" role="group" aria-label="Choose an example">
+    <button id="single" aria-pressed="true">One wrong sign</button>
+    <button id="copied" aria-pressed="false">Copied down the column</button>
+  </div>
+  <table class="sheet">
+    <thead><tr><th>Row</th><th>F · This year</th><th>G · Last year</th><th>H · Change</th></tr></thead>
+    <tbody>
+      <tr><th>3</th><td>25,000</td><td>28,100</td><td id="h3">=F3-G3</td></tr>
+      <tr class="focus"><th>4</th><td>4,600</td><td>0</td><td>=F4+G4</td></tr>
+      <tr><th>5</th><td>30,500</td><td>31,600</td><td id="h5">=F5-G5</td></tr>
+    </tbody>
+  </table>
+  <div aria-live="polite">
+    <p id="clue">All six other rows subtract. H4 adds zero. Both signs give 4,600 today.</p>
+    <p id="decision" class="outcome"></p>
+  </div>
+</div>
+<p>Imagine last year's sales change to 100. The formula now gives 4,700 when it should give 4,500. The formula was wrong even when its answer looked right. Try the other button. H4 stays exactly the same, yet the model changes its mind.</p>
+<p class="note">The examples are made up. These are recorded scores from the saved networks. Open <a href="../../examples/OneError.xlsx">OneError.xlsx</a> and <a href="../../examples/RepeatedError.xlsx">RepeatedError.xlsx</a> to check them. Look at the annual total in H8 too.</p>
+
+<h2>1. What does the computer actually see?</h2>
+<p>A <strong>model</strong> is a calculation with adjustable numbers. A programmer decides which clues it can use. For each candidate cell, Python turns those clues into numbers called <strong>features</strong>. Examples include whether the cell is a formula, whether its sign differs from nearby formulas, and how many other cells depend on it.</p>
+<p>During <strong>training</strong>, the model also gets a <strong>label</strong>, the answer we want it to learn. For the cell detector, 1 means a known or planted mistake and 0 means an example treated as correct. During <strong>inference</strong>, you supply a new workbook. The model sees just the clues and uses the numbers it learned earlier. Reviewing a file never retrains it.</p>
+
+<h2>2. Train the smallest version yourself</h2>
+<p>Use one clue, <em>does the sign disagree?</em> Give a disagreement the value 1 and agreement 0. We'll teach a single neuron with two practice rows. For this exercise only, one is wrong and one is correct.</p>
+<div class="experiment">
+  <table><thead><tr><th>Practice row</th><th>Clue</th><th>Label</th><th>Score</th></tr></thead>
+  <tbody><tr><td>Odd sign</td><td>1</td><td>1</td><td id="yes"></td></tr>
+  <tr><td>Usual sign</td><td>0</td><td>0</td><td id="no"></td></tr></tbody></table>
+  <p>Raw score = weight × clue + bias</p>
+  <p id="math" class="code"></p>
+  <div class="actions"><button id="step">Train one step</button><button id="ten">Train 10 steps</button><button id="reset">Reset</button></div>
+  <p class="outcome" id="progress" aria-live="polite"></p>
+  <p id="change" class="note"></p>
+</div>
+<p>A <strong>weight</strong> sets how much one clue matters. The <strong>bias</strong> sets the starting point even if the clue is zero. Both are learnable numbers, called <strong>parameters</strong>. A curve called the sigmoid turns the raw score into a number between 0 and 1. Zero raw points gives 0.5.</p>
+<p>A <strong>loss</strong> measures how far the guesses are from the labels. Confident wrong answers cost more. Each step asks which way to move each parameter to reduce average loss. That direction and its steepness come from the <strong>gradient</strong>. The <strong>learning rate</strong> sets the size of the move. This procedure is called gradient descent.</p>
+<details><summary>Check the first step with a calculator</summary>
+<p>Reset. Both scores are 0.5. Subtract each label from its score to get −0.5 and +0.5. For the weight, multiply each difference by its clue and average. That gives (−0.5 × 1 + 0.5 × 0) / 2 = −0.25. For the bias, simply average the two differences to get 0.</p>
+<p>Use a learning rate of 1. Subtract the gradient from each parameter. The weight becomes 0.25 and the bias stays at 0. The first score is now 1 / (1 + exp(−0.25)) ≈ 0.562. The second stays at 0.500. The average loss falls from 0.693 to 0.635. The loss here is binary cross-entropy, the mean of −ln(score) for label 1 and −ln(1 − score) for label 0.</p></details>
+<p>Train for ten more steps. Now imagine a column where every formula uses the same wrong sign. Its clue is 0, just like the correct row. No amount of training can separate two cases with exactly the same input. What other clue would you ask for?</p>
+
+<h2>3. Three ways to ask the question</h2>
+<h3><a href="../../checkpoints/clean-101/CellML.xlsx">Cell patterns</a> · Does this cell look unusual?</h3>
+<p>The main model sends 101 features to 32 neurons working side by side. Each neuron learns its own combination, then applies a curve called tanh. This hidden layer lets the network respond differently to combinations of clues. One last neuron turns their 32 outputs into a single suspicion score.</p>
+<p>Count the parameters yourself. Each hidden neuron gets 101 weights and one bias. The output gets 32 weights and one bias. That gives 32 × 102 + 33 = <strong>3,297</strong>. For the isolated H4, the raw output is 6.046. The sigmoid gives 0.9976. Copy the sign down and the raw output falls to −4.038, giving 0.0173.</p>
+<h3><a href="../../checkpoints/contrast/CellML.xlsx">Graph comparison</a> · Does it fit the cells it connects to?</h3>
+<p>Think of cells as dots and formula references as lines. That is a graph. This model takes three sets of 101 features, one for this cell, one averaged over nearby cells and one averaged over cells connected through formulas. It reuses the same 32 neurons for all three. It then scores the cell and its squared differences from each group. Sharing weights keeps the total at <strong>3,361</strong>.</p>
+<p>On our familiar test it raised fewer unmatched flags but also missed 88 more labeled mistakes. The copied H4 still looks ordinary. Extra context helps only when it contains useful evidence.</p>
+<h3><a href="../../checkpoints/operator/excel/CellML.xlsx">Operator prediction</a> · What sign should go here?</h3>
+<p>Hide the operator and predict it from 128 clues including headings, operand locations and surrounding formulas. The original sign supplies a training label for free. This is called self-supervised learning. The original workbook can contain errors, so the labels can too.</p>
+<p>Here 32 neurons feed four outputs for +, −, × and ÷. A calculation called softmax makes their scores sum to one. That's 32 × 129 + 4 × 33 = <strong>4,260</strong> parameters. CellML averages the four scores across at least three matching copies using the same operator. A different operator must reach 0.93 to trigger review.</p>
+<p>In the copied example the word “Change” is one available clue. The group score for subtraction is 0.9995. All seven H cells get flagged. On the isolated example the signs disagree, so this check sits out. You can enable it alongside Cell patterns.</p>
+
+<h2>4. See Excel do one update</h2>
+<p>Open a <em>copy</em> of the <a href="../../checkpoints/clean-101/CellML.xlsx">Cell patterns training workbook</a>. These numbers come from a saved training batch, separate from the sales examples. For the experiment, enable automatic calculation in Excel.</p>
+<ol>
+<li>On <strong>Training</strong>, H6 counts 3,297 parameters. D6 is the learning rate, 0.005. F6 says the model looks at 32 examples together, called a batch.</li>
+<li>On <strong>Batch</strong>, B5 holds the first label. The features start at D5. On <strong>Weights</strong>, B5 is one learned bias, about 0.12596605.</li>
+<li>On <strong>Forward</strong>, select C5. SUMPRODUCT multiplies each input by its weight and adds the products. TANH bends the result. This is one hidden neuron.</li>
+<li>On <strong>Gradients</strong>, C5 is the first score, about 0.40187. B1 is the average loss. Working backward through each layer to find its contribution to the loss is called backpropagation.</li>
+<li>On <strong>Next</strong>, B5 is the proposed new bias, about 0.12601876. Now change Batch!B5 from 1 to 0. Check Next!B5 again before opening the answer.</li>
+</ol>
+<details><summary>What should have moved?</summary>
+<p>Next!B5 becomes about 0.12608536. The label changed how the model should learn. The current Weights!B5 and prediction stay fixed. During training an external controller feeds batches and copies proposed weights back into Weights. Excel calculates the forward pass, loss, gradients and updates. Python checks the math independently, then uses the saved weights for new audits. Close your practice copy without saving.</p></details>
+
+<h2>5. Decide when to trust a flag</h2>
+<p>H4 is the only planted mistake in OneError. G8 is a legitimate typed total that looks like a missing formula. CellML assigns it 0.9871. Move the cutoff to see how much review work you would create. This exercise uses the two highest scores. The remaining scores are all below 0.4.</p>
+<div class="experiment">
+  <label for="cut">Flag scores at or above <output id="threshold" for="cut"></output></label>
+  <input type="range" min="0.4" max="1" step="0.001" value="0.483" id="cut">
+  <p id="flags" class="outcome" aria-live="polite"></p>
+  <p id="metrics"></p>
+  <div class="actions"><button id="original">Original cutoff (rounded)</button><button id="strict">Try 0.990</button><button id="none">Try 1.000</button></div>
+</div>
+<p><strong>Precision</strong> asks how many flags were right. <strong>Recall</strong> asks how many actual mistakes we found. With two flags and one real mistake, precision is 1/2 and recall is 1/1. With no flags, precision is undefined. A score of 0.99 does not guarantee 99% precision.</p>
+<p>Picking the perfect cutoff after seeing H4 is cheating if you then call this a new test. Use training workbooks for fitting weights, validation workbooks for choices such as the cutoff, and separate test workbooks for measuring the result. Keep copies of one layout together so the model can't get credit for recognizing yesterday's file.</p>
+<p>The initial cell training used 10,544 distinct workbook layouts with deliberately injected mistakes and presumed correct examples. The human-labeled benchmark split was 41 training, 15 validation and 14 test workbooks. On those 14 familiar files the main model found 842 of 1,028 labeled mistakes and raised 341 other flags. One file supplied 537 of those hits. On independent Enron files it found 29 of 724 listed cells and at least one cell in 15 of 35 incidents. A copied mistake can affect hundreds of cells.</p>
+<p>The operator check caught 75 of 92 deliberately copied sign mistakes. It added zero flags on the three real labeled datasets. Only seven labeled cells were eligible. A good demonstration explains the idea. It cannot establish reliability on an unfamiliar business workbook.</p>
+
+<h2 id="practice">6. Run your own audit</h2>
+<div id="portable" hidden>
+<p>Extract the whole ZIP. With Python 3.11 or newer installed, open a terminal in the folder containing this page. Install the dependencies once, then run the second command each time.</p>
+<pre>python -m pip install -r requirements.txt
+python -m cellml</pre>
+<p>Open <a href="http://127.0.0.1:8765/">the local reviewer</a>. Press Ctrl+C in the terminal to stop it. Only dependency installation and the outside readings need internet access.</p>
+</div>
+<p id="repo" hidden>From the project root run <code>python -m pip install .</code>, then <code>python -m cellml serve</code>. Open <a href="http://127.0.0.1:8765/">the local reviewer</a>.</p>
+<p id="running" hidden><a href="/">Open the local reviewer</a> in this browser.</p>
+<p>Try “One wrong sign”, then “A whole column”. Switch models on the same file. Download the highlighted copy and verify H4 still adds. The reviewer runs locally on trusted .xlsx files up to 20 MiB. It reads stored cells and formulas without running Excel. It can miss errors, and it leaves repairs to you.</p>
+
+<h2 id="reading">Further reading</h2>
+<ul>
+<li><a href="https://www.3blue1brown.com/lessons/neural-networks">3Blue1Brown on neural networks</a></li>
+<li>Google on <a href="https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent">gradient descent</a> and on <a href="https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall">precision and recall</a></li>
+<li>Research behind the three networks: <a href="https://www.microsoft.com/en-us/research/publication/melford-using-neural-networks-find-spreadsheet-errors/">Melford</a>, <a href="https://arxiv.org/abs/1706.02216">GraphSAGE</a> and <a href="https://research.google/blog/predicting-spreadsheet-formulas-from-semi-structured-contexts/">Google’s formula prediction</a>. CellML uses its own smaller architectures.</li>
+</ul>
+</main>
+</body>
+</html>

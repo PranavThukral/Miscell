@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from cellf import exceptions, features, formula_patterns, numeric_patterns, structure, tables
-from cellf.formulas import address
+from cellml import exceptions, features, formula_patterns, numeric_patterns, structure, tables
+from cellml.formulas import address
 
 
 def signal(out, key, name):
@@ -139,7 +139,7 @@ def test_same_result_under_any_hash_seed():
     # Two formula shapes tie around B4, its own among them; the outcome must not
     # follow the order of a set of strings.
     script = (
-        "from cellf import exceptions\n"
+        "from cellml import exceptions\n"
         "book = {('Q', f'A{r}'): r * 7 for r in range(2, 8)}\n"
         "book.update({('Q', f'B{r}'): f'=A{r}*2' for r in (2, 3, 4)})\n"
         "book.update({('Q', f'B{r}'): f'=A{r}+1' for r in (5, 6)})\n"
