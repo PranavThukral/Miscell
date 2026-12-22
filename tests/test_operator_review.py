@@ -9,11 +9,11 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 
-from cellml import cli, engine, pipeline, web
-from cellml.features import FEATURE_NAMES
-from cellml.formulas import split_address
-from cellml.operator_review import review
-from cellml.xlsx import read_book
+from miscell import cli, engine, pipeline, web
+from miscell.features import FEATURE_NAMES
+from miscell.formulas import split_address
+from miscell.operator_review import review
+from miscell.xlsx import read_book
 
 CAMPUS = engine.ASSETS / "Campus.xlsx"
 OPS = ("+", "-", "*", "/")
@@ -42,9 +42,9 @@ class Net:
 
 
 def fake_features(monkeypatch, extract):
-    module = types.ModuleType("cellml.operator_features")
+    module = types.ModuleType("miscell.operator_features")
     module.OPS, module.NAMES, module.extract = OPS, [f"f{i}" for i in range(128)], extract
-    monkeypatch.setitem(sys.modules, "cellml.operator_features", module)
+    monkeypatch.setitem(sys.modules, "miscell.operator_features", module)
 
 
 def run(observations, table, cut=0.6, monkeypatch=None):
@@ -133,9 +133,9 @@ def models(tmp_path, monkeypatch):
     operator = tmp_path / "operator.json"
     operator.write_text("{}", encoding="utf-8")
     fake_features(monkeypatch, campus_runs)
-    module = types.ModuleType("cellml.operators")
+    module = types.ModuleType("miscell.operators")
     module.load = lambda path: (Net(SURE_TIMES), 0.6)
-    monkeypatch.setitem(sys.modules, "cellml.operators", module)
+    monkeypatch.setitem(sys.modules, "miscell.operators", module)
     return base, operator
 
 
@@ -166,7 +166,7 @@ def test_audit_adds_separate_operator_findings_and_highlights_union(tmp_path, mo
 def test_cli_passes_operator_model(tmp_path, models, monkeypatch, capsys):
     base, operator = models
     out = tmp_path / "cli"
-    args = ["cellml", "audit", str(CAMPUS), "--model", str(base), "--out", str(out)]
+    args = ["miscell", "audit", str(CAMPUS), "--model", str(base), "--out", str(out)]
     monkeypatch.setattr(sys, "argv", args + ["--operator-model", str(operator)])
     cli.main()
     printed = capsys.readouterr().out

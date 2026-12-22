@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cellml import bulk, engine, formulas, operator_study, pretrain
+from miscell import bulk, engine, formulas, operator_study, pretrain
 
 RADIUS = 8
 OFFSETS = tuple(i for i in range(-RADIUS, RADIUS + 1) if i)

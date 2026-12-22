@@ -4,9 +4,9 @@ import os
 import numpy as np
 import pytest
 
-from cellml import benchmark, engine, feedback, scale
-from cellml.benchmark_data import Labeled
-from cellml.features import EXTENDED_NAMES
+from miscell import benchmark, engine, feedback, scale
+from miscell.benchmark_data import Labeled
+from miscell.features import EXTENDED_NAMES
 
 
 def fixture(layout):
@@ -52,7 +52,7 @@ def test_feedback_rollback_and_patience(tmp_path, monkeypatch):
         return model(direction), log
 
     monkeypatch.setattr(engine, "train", fit)
-    (tmp_path / "CellML.xlsx").write_bytes(b"0")
+    (tmp_path / "Miscell.xlsx").write_bytes(b"0")
     args = dict(rounds=10, patience=2, floors=dict(precision=0.8, recall=0.2), seed=17)
     with pytest.raises(ValueError, match="layout"):
         feedback.refine(tmp_path, initial, log, [train], [train], (train.x, train.y), **args)
@@ -63,7 +63,7 @@ def test_feedback_rollback_and_patience(tmp_path, monkeypatch):
     assert len(report["rounds"]) == 4 and report["chosen_round"] == 2
     assert report["total_updates"] == 12
     assert net.v[1] == 1 and initial.v[1] == 0
-    assert (tmp_path / "CellML.xlsx").read_bytes() == b"1"
+    assert (tmp_path / "Miscell.xlsx").read_bytes() == b"1"
     assert json.loads((tmp_path / "feedback.json").read_text()) == report
 
 
@@ -75,7 +75,7 @@ def test_extra_exercises_are_fresh_and_labeled():
     assert 84 <= len(x) <= 168
 
 
-@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("MISCELL_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_excel_warm_start(tmp_path):
     x, y, _ = scale.synthetic_training(20)
     prior = engine.initial(len(EXTENDED_NAMES), 32, np.random.default_rng(2))

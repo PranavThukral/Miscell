@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from cellml import benchmark, engine, pipeline
-from cellml.benchmark_data import REV, read_labeled
+from miscell import benchmark, engine, pipeline
+from miscell.benchmark_data import REV, read_labeled
 
 
 def compare(books, split, original, candidate):
@@ -41,7 +41,7 @@ def compare(books, split, original, candidate):
 def verify_workbook(model):
     """Verify that the deployed matrices came from the adjacent Excel workbook."""
     net, _, _ = pipeline.load_auditor(model)
-    saved = engine.saved_weights(model.with_name("CellML.xlsx"), net)
+    saved = engine.saved_weights(model.with_name("Miscell.xlsx"), net)
     for a, b in ((net.w, saved.w), (net.v, saved.v)):
         if not np.array_equal(a, b):
             raise ValueError("Workbook and exported model disagree")
@@ -49,7 +49,7 @@ def verify_workbook(model):
 
 def _lineage(run, groups, source, *, allow_code_change):
     """Follow selection copies and warm starts all the way back to the original Excel job."""
-    from cellml import augmented, scale
+    from miscell import augmented, scale
 
     seen, changed, replays = set(), set(), []
     source_hash = hashlib.sha256((run / "provenance.json").read_bytes()).hexdigest()

@@ -6,8 +6,8 @@ import pytest
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
-from cellml import augmented, engine, formula_patterns, improve, numeric_patterns, pipeline
-from cellml.xlsx import read_book
+from miscell import augmented, engine, formula_patterns, improve, numeric_patterns, pipeline
+from miscell.xlsx import read_book
 
 
 def test_extended_schema_preserves_parent_and_matches_excel(tmp_path):
@@ -98,7 +98,7 @@ def test_repeated_results_bound_search_and_reuse_pass_through_check():
     assert any("C150" in note for note in single[1])
 
 
-@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("MISCELL_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_pattern_template_updates_new_weights(tmp_path):
     schema = augmented.names(augmented.PATTERNS)
     rng = np.random.default_rng(42)
@@ -107,7 +107,7 @@ def test_pattern_template_updates_new_weights(tmp_path):
     old, _, _ = pipeline.load_auditor(engine.ASSETS / "context-model.json")
     net = improve.continue_training.widen(old, len(schema))
     trained, log = engine.train(
-        x, target, schema, tmp_path / "CellML.xlsx", epochs=2, seed=12, rate=0.01, start_from=net
+        x, target, schema, tmp_path / "Miscell.xlsx", epochs=2, seed=12, rate=0.01, start_from=net
     )
     assert np.any(trained.w[:, -1] != 0)
     assert max(log["max_abs_difference"].values()) < 1e-8

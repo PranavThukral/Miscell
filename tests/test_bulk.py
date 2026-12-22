@@ -8,9 +8,9 @@ from zipfile import ZipFile
 import pytest
 from openpyxl import Workbook
 
-from cellml import bulk
-from cellml.corpus import fingerprint
-from cellml.engine import ASSETS
+from miscell import bulk
+from miscell.corpus import fingerprint
+from miscell.engine import ASSETS
 
 ROOT = Path(__file__).resolve().parents[1]
 PARSER = ROOT / "outputs" / "research" / "xlsx.mjs"

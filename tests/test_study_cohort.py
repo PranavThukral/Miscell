@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from cellml import cohort, engine, pretrain
+from miscell import cohort, engine, pretrain
 from tools import cohort_training
 from tools import study_cohort as study
 
@@ -44,7 +44,7 @@ def test_two_models_are_pinned_separately_before_reading_any_data(tmp_path, monk
     monkeypatch.setattr(study, "BASE", base)
     package = tmp_path / "candidate"
     package.mkdir()
-    for name in ("model.json", "training.json", "CellML.xlsx"):
+    for name in ("model.json", "training.json", "Miscell.xlsx"):
         (package / name).write_bytes(name.encode())
     sig = study.hashes(package)
     assert sig["clean-101/model.json"] != sig["cohort/model.json"]
@@ -64,9 +64,9 @@ def test_packaged_weights_are_exactly_the_excel_weights():
     folder = study.PACKAGE
     net, cut = engine.Network.load(folder / "model.json", cohort.FEATURES)
     log = json.loads((folder / "training.json").read_bytes())
-    assert log["workbook_sha256"] == pretrain.digest(folder / "CellML.xlsx")
+    assert log["workbook_sha256"] == pretrain.digest(folder / "Miscell.xlsx")
     assert net.w.shape == (12, 21) and net.v.shape == (13,) and cut == 0.5
-    saved = engine.saved_weights(folder / "CellML.xlsx", net)
+    saved = engine.saved_weights(folder / "Miscell.xlsx", net)
     np.testing.assert_array_equal(net.w, saved.w)
     np.testing.assert_array_equal(net.v, saved.v)
     assert log["training"]["parameters"] == net.w.size + net.v.size == 265
@@ -79,7 +79,7 @@ def test_reports_use_the_same_frozen_models_and_preserve_full_denominators():
     for key in (
         "clean-101/model.json",
         "cohort/model.json",
-        "cohort/CellML.xlsx",
+        "cohort/Miscell.xlsx",
         "cohort/training.json",
     ):
         assert stamp[key] == frozen["sha256"][key]

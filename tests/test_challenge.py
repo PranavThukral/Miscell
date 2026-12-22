@@ -4,9 +4,9 @@ import re
 import numpy as np
 import pytest
 
-from cellml import challenge, engine
-from cellml.corpus import fingerprint
-from cellml.features import EXTENDED_NAMES, FEATURE_NAMES
+from miscell import challenge, engine
+from miscell.corpus import fingerprint
+from miscell.features import EXTENDED_NAMES, FEATURE_NAMES
 
 USABLE = range(6)
 UNRESERVED, TRAINED, TRAINED_ACTUAL, BENCHMARK, FLAKY, LARGE, TRAINED_ID, NO_SITE, TWIN = range(

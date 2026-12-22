@@ -3,7 +3,7 @@ from collections import Counter
 import numpy as np
 import pytest
 
-from cellml import augmented, engine, replay
+from miscell import augmented, engine, replay
 
 
 def records():

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from cellml import engine
+from miscell import engine
 from tools import select_checkpoint as selection
 from tools.compare_scale import _lineage
 

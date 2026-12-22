@@ -4,7 +4,7 @@ from collections import Counter
 import pytest
 from openpyxl.formula.tokenizer import Tokenizer
 
-from cellml.corpus import KINDS, demo_books, evaluate, fingerprint, mutate
+from miscell.corpus import KINDS, demo_books, evaluate, fingerprint, mutate
 
 ADDR = re.compile(r"^[A-Z]{1,3}[1-9]\d*$")
 

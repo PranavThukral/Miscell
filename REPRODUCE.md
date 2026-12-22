@@ -6,7 +6,7 @@ For the selected models see the [cell and graph study](RESEARCH.md#reproduction)
 
 ## Earlier name
 
-The project was called Cellf until 22 December 2026. The rename changed file names, imports and the title cell in each training workbook. Weights, thresholds and reported results are the same. Recorded SHA-256 values were updated for the renamed files, and [rename.json](checkpoints/rename.json) lists each value before and after.
+The project was first called Cellf, then CellML for part of 22 December 2026. The renames changed file names, imports and the title cell in each training workbook. Weights, thresholds and reported results are the same. Recorded SHA-256 values were updated for the renamed files, and [rename.json](checkpoints/rename.json) lists each value before and after.
 
 A few random seeds still start with `cellf:`. They decide which layouts go to training, validation and test, and which mistakes get planted. Changing them would change the experiments.
 
@@ -14,19 +14,19 @@ A few random seeds still start with `cellf:`. They decide which layouts go to tr
 
 ### Experimental comparison with other workbooks
 
-When at least three other authors independently solved the same task with the same inputs, use `python -m cellml peers target.xlsx --peers other-solutions --out outputs/peer-review`. Exclude every version by the target author from that folder. This command compares stored numeric columns, writes a highlighted copy and reports coverage. It found 810 of 4,201 listed errors on the second assignment and failed two of its three evaluation criteria. See the [protocol and results](COHORT.md) before using it. Peer comparison is kept outside the single-workbook demo.
+When at least three other authors independently solved the same task with the same inputs, use `python -m miscell peers target.xlsx --peers other-solutions --out outputs/peer-review`. Exclude every version by the target author from that folder. This command compares stored numeric columns, writes a highlighted copy and reports coverage. It found 810 of 4,201 listed errors on the second assignment and failed two of its three evaluation criteria. See the [protocol and results](COHORT.md) before using it. Peer comparison is kept outside the single-workbook demo.
 
-For one workbook that adds up multiple sheets, `python -m cellml rollups target.xlsx --out outputs/rollup-review` runs a separate experimental rule and writes a highlighted copy. Add `--include-links` to check for gaps and duplicate references in repeated cross-sheet calculations. This extra check found 44 of 469 planted run errors on real layouts and no confirmed errors on the labeled benchmarks. See the [cross-sheet experiments](REFERENCES.md) for the limitations.
+For one workbook that adds up multiple sheets, `python -m miscell rollups target.xlsx --out outputs/rollup-review` runs a separate experimental rule and writes a highlighted copy. Add `--include-links` to check for gaps and duplicate references in repeated cross-sheet calculations. This extra check found 44 of 469 planted run errors on real layouts and no confirmed errors on the labeled benchmarks. See the [cross-sheet experiments](REFERENCES.md) for the limitations.
 
 ### Optional operator network
 
-The [operator study](OPERATOR.md) includes the frozen Calc run and its [desktop Excel reproduction](checkpoints/operator/excel/CellML.xlsx). Both made the same decisions on 9,571 runs. The model found 75 of 92 generated repeated operator mistakes. Across the three real labeled datasets it added zero flags. Only seven labeled cells were in eligible runs, and all seven required a reference change. The web page, CLI and JSON report now show how many runs were actually checked.
+The [operator study](OPERATOR.md) includes the frozen Calc run and its [desktop Excel reproduction](checkpoints/operator/excel/Miscell.xlsx). Both made the same decisions on 9,571 runs. The model found 75 of 92 generated repeated operator mistakes. Across the three real labeled datasets it added zero flags. Only seven labeled cells were in eligible runs, and all seven required a reference change. The web page, CLI and JSON report now show how many runs were actually checked.
 
 Add `--operator-model checkpoints/operator/model.json` to `audit` or `serve` to run a second network beside the anomaly model. It reads the heading and surroundings of each copied formula run and predicts whether the run should add, subtract, multiply or divide. A run is flagged only when it has at least three copies that all use the same operator and the prediction averaged over the run reaches the model's cutoff while naming a different operator. Every cell in the run is then flagged together, so a mistake repeated down a whole column can still surface.
 
-Operator flags are added to the anomaly flags and never replace them. Both appear in the same highlighted copy. The JSON report and the page keep them apart. `findings` is unchanged, and `operator.findings` lists the operator score, the current and proposed operators, a proposed formula, the reason and that cell's separate anomaly score. Proposed formulas are suggestions only. CellML never edits the workbook. The preset `--profile operator` uses the desktop Excel reproduction alongside clean-101.
+Operator flags are added to the anomaly flags and never replace them. Both appear in the same highlighted copy. The JSON report and the page keep them apart. `findings` is unchanged, and `operator.findings` lists the operator score, the current and proposed operators, a proposed formula, the reason and that cell's separate anomaly score. Proposed formulas are suggestions only. Miscell never edits the workbook. The preset `--profile operator` uses the desktop Excel reproduction alongside clean-101.
 
-To try the [101-input research checkpoint](checkpoints/patterns-101/CellML.xlsx), run `python -m cellml serve --model checkpoints/patterns-101/model.json` from the repository root. On the 14 labeled test books it found 612 of 1,028 errors with 311 unmatched flags. The 89-input version found 498 with 142 unmatched flags. The [measurements](checkpoints/patterns-101/results.json) show the tradeoff. Neither version reached 90% precision and recall.
+To try the [101-input research checkpoint](checkpoints/patterns-101/Miscell.xlsx), run `python -m miscell serve --model checkpoints/patterns-101/model.json` from the repository root. On the 14 labeled test books it found 612 of 1,028 errors with 311 unmatched flags. The 89-input version found 498 with 142 unmatched flags. The [measurements](checkpoints/patterns-101/results.json) show the tradeoff. Neither version reached 90% precision and recall.
 
 ## Train from scratch
 
@@ -34,14 +34,14 @@ Use Python 3.11 or newer, PowerShell and desktop Excel on Windows. Run each trai
 
 ```powershell
 python -m pip install -e ".[test]"
-python -m cellml train --out outputs/demo
-python -m cellml benchmark --fetch --out outputs/real
-python -m cellml serve --model outputs/real/model.json
+python -m miscell train --out outputs/demo
+python -m miscell benchmark --fetch --out outputs/real
+python -m miscell serve --model outputs/real/model.json
 ```
 
-The initial `--fetch` downloads the pinned public archive and SheetJS 0.20.3 reader into `outputs/research`. Both SHA-256 hashes are checked before use. Omit `--fetch` for offline runs once the cache exists. The reader parses legacy XLS files in memory. Excel only opens the CellML training template. None of the source workbooks or dataset add-ins are launched.
+The initial `--fetch` downloads the pinned public archive and SheetJS 0.20.3 reader into `outputs/research`. Both SHA-256 hashes are checked before use. Omit `--fetch` for offline runs once the cache exists. The reader parses legacy XLS files in memory. Excel only opens the Miscell training template. None of the source workbooks or dataset add-ins are launched.
 
-The synthetic and public benchmark runs also audit `cellml/assets/Campus.xlsx`, a separate three-sheet exercise. Open `Campus.review.xlsx` and compare the three edits on Orders with the adjacent rows.
+The synthetic and public benchmark runs also audit `miscell/assets/Campus.xlsx`, a separate three-sheet exercise. Open `Campus.review.xlsx` and compare the three edits on Orders with the adjacent rows.
 
 - D9 looks up cost instead of selling price.
 - E14 contains a literal 60 that currently agrees with the calculation.
@@ -61,13 +61,13 @@ On the 14 held-out books the synthetic baseline found 143 of 1,028 labels with 3
 
 One file accounts for 128 of the 230 hits. The 95% intervals from resampling layouts are wide, about 30–91% for precision and 14–31% for recall. Use this as a review aid. A workbook can have substantial mistakes with no flags.
 
-The real run's `report.json` includes counts by file, interval estimates from 2,000 bootstrap resamples, the original baseline, a validation-retuned baseline and the separate synthetic check. Failure files list exact discrepancies. Run `python -m cellml cross-validate` for a five-fold development check with independent training, threshold selection and evaluation groups within each fold. It reuses the cache, excludes the 14 test books and leaves the main model unchanged.
+The real run's `report.json` includes counts by file, interval estimates from 2,000 bootstrap resamples, the original baseline, a validation-retuned baseline and the separate synthetic check. Failure files list exact discrepancies. Run `python -m miscell cross-validate` for a five-fold development check with independent training, threshold selection and evaluation groups within each fold. It reuses the cache, excludes the 14 test books and leaves the main model unchanged.
 
-Across the 56 development books, pooled five-fold precision was 26.5% and recall was 12.7% (339 hits, 942 unmatched flags). The original synthetic baseline achieved 10.3% precision and 3.1% recall on those books. The expanded model raised alarms in four of seven books without labels. Individual folds ranged from 15.6% to 75.0% precision. The development set helped shape the features and training recipe, so this is a stability check. Rerunning the same folds with the 89-input table schema (`python -m cellml cross-validate --table`) pooled 74.2% precision and 45.9% recall (1,228 hits, 428 unmatched flags). Gains came from missing formulas. Hits inside existing formulas fell from 138 to 113. Only the 14-book test was kept separate from development.
+Across the 56 development books, pooled five-fold precision was 26.5% and recall was 12.7% (339 hits, 942 unmatched flags). The original synthetic baseline achieved 10.3% precision and 3.1% recall on those books. The expanded model raised alarms in four of seven books without labels. Individual folds ranged from 15.6% to 75.0% precision. The development set helped shape the features and training recipe, so this is a stability check. Rerunning the same folds with the 89-input table schema (`python -m miscell cross-validate --table`) pooled 74.2% precision and 45.9% recall (1,228 hits, 428 unmatched flags). Gains came from missing formulas. Hits inside existing formulas fell from 138 to 113. Only the 14-book test was kept separate from development.
 
 ## Training on public workbooks
 
-The larger run uses [Enron spreadsheets](https://doi.org/10.6084/m9.figshare.1221767), the [FUSE web corpus](https://doi.org/10.5281/zenodo.581678) and a [Sheetpedia sample](https://huggingface.co/datasets/tianzl66/Sheetpedia_xlsx). These files provide spreadsheet layouts. CellML injects errors to create training labels. It assumes the original cell and selected neighbors are valid controls, so the labels can be noisy. Keep the public archives, decoded cells and source manifests local. The Git repository excludes them.
+The larger run uses [Enron spreadsheets](https://doi.org/10.6084/m9.figshare.1221767), the [FUSE web corpus](https://doi.org/10.5281/zenodo.581678) and a [Sheetpedia sample](https://huggingface.co/datasets/tianzl66/Sheetpedia_xlsx). These files provide spreadsheet layouts. Miscell injects errors to create training labels. It assumes the original cell and selected neighbors are valid controls, so the labels can be noisy. Keep the public archives, decoded cells and source manifests local. The Git repository excludes them.
 
 First complete the small benchmark above. The source collection commands need several GB of local storage and bandwidth. Skip them if the source folders already exist.
 
@@ -83,10 +83,10 @@ The importer excludes EUSES, favors the original when FUSE IDs overlap and dedup
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
-python -m cellml.bulk --training-sources --workers 8 --max-cells 200000 --heap-mb 640 --timeout 45
-python -m cellml.scale --cache outputs/scale/cache --out outputs/scale/trained --workers 12 --target 14000 --updates 21000 --exercises 768 --rounds 8 --patience 4
+python -m miscell.bulk --training-sources --workers 8 --max-cells 200000 --heap-mb 640 --timeout 45
+python -m miscell.scale --cache outputs/scale/cache --out outputs/scale/trained --workers 12 --target 14000 --updates 21000 --exercises 768 --rounds 8 --patience 4
 python -m tools.compare_scale outputs/scale/trained/model.json
-python -m cellml.challenge --cache outputs/scale/cache --run outputs/scale/trained --count 500 --workers 6
+python -m miscell.challenge --cache outputs/scale/cache --run outputs/scale/trained --count 500 --workers 6
 ```
 
 Use a new output folder for a new run. Add `--prepare-only` to cache features and stop before training. The first round combines annotated examples, generated tables and controlled mutations on real workbooks. NumPy rehearses batch mixes and pass counts on validation. Excel then trains the chosen configuration. Later Excel rounds start from the best weights, prioritize missed and incorrectly flagged training cells, and replay a sample of earlier examples. Predictions affect sampling only. The original labels stay fixed.
@@ -101,7 +101,7 @@ The selected 14,000 training workbooks each had a distinct layout. They supplied
 
 Excel ran 24,504 updates across five rounds. The four feedback rounds failed to improve on the first round's validation F0.5, so the trainer retained that first checkpoint. On the same 14 annotated test books it found 302 of 1,028 errors, with 244 unmatched flags. Precision fell to 55.3%, recall rose to 29.4% and F1 rose to 38.4%. It detected 272 of 823 missing formulas, 30 of 205 formula errors and 34 of 95 serious errors. On the separate small demo it found 38 of 38 injected faults with zero other flags. The generated exercise result substantially overstates performance on the real labels.
 
-Run `python -m cellml.diagnostics outputs/scale/trained/model.json` to examine class imbalance and indistinguishable cells. Cell accuracy uses all scored candidates plus all unscored labels. On the annotated test split, flagging nothing would score 95.4% and the expanded model scores 95.7%. The working goal is at least 90% precision and 90% recall together.
+Run `python -m miscell.diagnostics outputs/scale/trained/model.json` to examine class imbalance and indistinguishable cells. Cell accuracy uses all scored candidates plus all unscored labels. On the annotated test split, flagging nothing would score 95.4% and the expanded model scores 95.7%. The working goal is at least 90% precision and 90% recall together.
 
 On validation, 65 labeled errors share all 63 inputs with at least one unlabeled cell. The diagnostic groups identical inputs and calculates an optimistic recall bound at 90% precision. It assumes perfect knowledge of label counts and even permits accepting fractions of tied groups. That bound is 87.6% on this validation split. It applies only to these inputs, labels and split.
 
@@ -111,10 +111,10 @@ The next stage adds 26 inputs to the same trained network. These include arithme
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
-python -m cellml.continue_training --out outputs/scale/context-final
+python -m miscell.continue_training --out outputs/scale/context-final
 python -m tools.compare_scale outputs/scale/context-final/model.json
-python -m cellml.diagnostics outputs/scale/context-final/model.json
-python -m cellml.challenge --cache outputs/scale/cache --run outputs/scale/context-final --count 500 --workers 6
+python -m miscell.diagnostics outputs/scale/context-final/model.json
+python -m miscell.challenge --cache outputs/scale/cache --run outputs/scale/context-final --count 500 --workers 6
 ```
 
 The threshold and checkpoint are selected on 15 validation books by maximizing F0.5 subject to at least 90% precision. The 90% recall target is evaluated separately. The training code freezes the checkpoint before scoring the 14 labeled test books. Their earlier results have already informed project decisions, so treat later measurements as development estimates. An independent set of human-reviewed files is still needed for a general accuracy claim.
@@ -126,7 +126,7 @@ On the same 500 reserved layouts the 89-input model detected 315 injected faults
 The optional replay experiment revisits small workbooks from the original training layouts. It pairs a formula with an injected change, computes both examples using the complete workbook and excludes pairs whose inputs are identical. `--reference` stops before test scoring unless validation F0.5 improves without a drop in recall.
 
 ```powershell
-python -m cellml.continue_training --out outputs/scale/replay --replay-books 2048 --workers 8 --reference outputs/scale/context-final
+python -m miscell.continue_training --out outputs/scale/replay --replay-books 2048 --workers 8 --reference outputs/scale/context-final
 ```
 
 The replay experiment used 1,980 pairs from 2,048 books. It skipped 66 indistinguishable pairs and two unscorable cases. The best of eight Excel rounds found only 65 of 441 validation labels. It was rejected before test scoring.
@@ -137,11 +137,11 @@ Use fresh output directories. Both searches start from the same 89-input checkpo
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
-python -m cellml.improve --source outputs/scale/context-final --out outputs/scale/improve89
-python -m cellml.improve --source outputs/scale/context-final --extended patterns --out outputs/scale/patterns101
+python -m miscell.improve --source outputs/scale/context-final --out outputs/scale/improve89
+python -m miscell.improve --source outputs/scale/context-final --extended patterns --out outputs/scale/patterns101
 python -m tools.replay_improvement outputs/scale/improve89 outputs/scale/patterns101
 python -m tools.select_checkpoint outputs/scale/improve89 outputs/scale/patterns101 --out outputs/scale/selection
-python -m cellml.challenge --cache outputs/scale/cache --run outputs/scale/selection --baseline outputs/scale/context-final/model.json --exclude outputs/scale/context-final/challenge.json --count 500 --workers 6
+python -m miscell.challenge --cache outputs/scale/cache --run outputs/scale/selection --baseline outputs/scale/context-final/model.json --exclude outputs/scale/context-final/challenge.json --count 500 --workers 6
 ```
 
 The selector checks the frozen validation scores and workbook weights before applying the [decision rule](tools/select_checkpoint.py). It scores only the winner on the labeled test set. The pattern experiment uses static arithmetic on a limited set of formulas and does not open imported workbooks in Excel.
@@ -156,7 +156,7 @@ The original synthetic extractor represents each candidate using 47 measurements
 
 The network has 32 tanh units and a single sigmoid score. It trains for 12 passes with mini-batch gradient descent and binary cross-entropy. Batches of 32 are drawn from balanced pools with repeated examples from the rarer class. Training uses the original controls and nearby cells from mutated books. Evaluation scores all candidates.
 
-Open `CellML.xlsx` to inspect the last batch. Change a target in column B of Batch and watch Next recalculate. Training records the history of that run. The script starts from seeded weights, feeds numeric batches through a private Excel instance and copies both updated weight blocks after each calculation. Opening the workbook alone does not restart training.
+Open `Miscell.xlsx` to inspect the last batch. Change a target in column B of Batch and watch Next recalculate. Training records the history of that run. The script starts from seeded weights, feeds numeric batches through a private Excel instance and copies both updated weight blocks after each calculation. Opening the workbook alone does not restart training.
 
 NumPy independently replays the same updates. Export stops if the maximum absolute difference in either final weight matrix, the recorded losses or the last batch's scores exceeds 0.000001. The saved Excel values supply the exported model.
 
@@ -172,7 +172,7 @@ The demo measures injected faults in generated templates. The split changed whil
 ## Use a local training collection
 
 ```powershell
-python -m cellml train --corpus "path/to/workbooks" --out outputs/local --epochs 12
+python -m miscell train --corpus "path/to/workbooks" --out outputs/local --epochs 12
 ```
 
 Use a small folder of trusted, ordinary XLSX files, outside the output folder. Supply at least five distinct formula layouts. Keep unrelated models and previous copies out of the folder. The loader groups repeated templates by a hash of their normalized formula shapes. A shared fingerprint can merge distinct layouts, and structural changes can separate related versions. Check the split before interpreting scores. Unmodified files are assumed clean. Existing mistakes can distort both training labels and metrics.
@@ -185,8 +185,8 @@ The prototype accepts standard XLSX files with at most 100,000 stored cells, 2,5
 
 ```powershell
 python -m pytest -q
-$env:CELLML_TEST_EXCEL = "1"
+$env:MISCELL_TEST_EXCEL = "1"
 python -m pytest -q
 ```
 
-The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, train into `outputs/real`, set `$env:CELLML_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free templates and the exercise are bundled under `cellml/assets`.
+The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, train into `outputs/real`, set `$env:MISCELL_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free templates and the exercise are bundled under `miscell/assets`.

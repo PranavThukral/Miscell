@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 
-from cellml.showcase import MAIN, SAMPLES
-from cellml.view import ROWS, number, preview
-from cellml.web import run_audit
+from miscell.showcase import MAIN, SAMPLES
+from miscell.view import ROWS, number, preview
+from miscell.web import run_audit
 
 DOLLARS = r'"$"#,##0;[Red]\-"$"#,##0;"$"0'
 

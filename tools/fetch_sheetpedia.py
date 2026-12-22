@@ -82,7 +82,7 @@ def download(args: argparse.Namespace) -> None:
         have = part.stat().st_size if part.exists() else 0
         if have >= EXPECTED_SIZE:
             break
-        req = urllib.request.Request(URL, headers={"Range": f"bytes={have}-", "User-Agent": "cellml-fetch/1"})
+        req = urllib.request.Request(URL, headers={"Range": f"bytes={have}-", "User-Agent": "miscell-fetch/1"})
         try:
             with urllib.request.urlopen(req, timeout=60) as resp, open(part, "ab") as fh:
                 if have and resp.status != 206:

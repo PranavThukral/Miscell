@@ -9,9 +9,9 @@ from zipfile import ZipFile
 import numpy as np
 import pytest
 
-from cellml import operator_study, operators, pipeline, pretrain
-from cellml.operator_features import NAMES, extract
-from cellml.operator_review import review
+from miscell import operator_study, operators, pipeline, pretrain
+from miscell.operator_features import NAMES, extract
+from miscell.operator_review import review
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = ROOT / "checkpoints/operator"
@@ -212,26 +212,26 @@ def _calc_available():
     return importlib.util.find_spec("uno") is not None
 
 
-@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("MISCELL_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_desktop_excel_softmax_matches_numpy(tmp_path, monkeypatch):
-    monkeypatch.setenv("CELLML_SPREADSHEET", "excel")
+    monkeypatch.setenv("MISCELL_SPREADSHEET", "excel")
     _spreadsheet_matches_numpy(tmp_path, "Excel")
 
 
 @pytest.mark.skipif(not _calc_available(), reason="LibreOffice with its Python bridge")
 def test_libreoffice_calc_softmax_matches_numpy(tmp_path, monkeypatch):
-    monkeypatch.setenv("CELLML_SPREADSHEET", "calc")
+    monkeypatch.setenv("MISCELL_SPREADSHEET", "calc")
     _spreadsheet_matches_numpy(tmp_path, "LibreOffice Calc")
 
 
 def test_spreadsheet_choice_defaults_to_excel(monkeypatch):
-    from cellml import engine
+    from miscell import engine
 
-    monkeypatch.delenv("CELLML_SPREADSHEET", raising=False)
+    monkeypatch.delenv("MISCELL_SPREADSHEET", raising=False)
     assert engine.spreadsheet() == "excel"
-    monkeypatch.setenv("CELLML_SPREADSHEET", " Calc ")
+    monkeypatch.setenv("MISCELL_SPREADSHEET", " Calc ")
     assert engine.spreadsheet() == "calc"
-    monkeypatch.setenv("CELLML_SPREADSHEET", "numbers")
+    monkeypatch.setenv("MISCELL_SPREADSHEET", "numbers")
     with pytest.raises(ValueError):
         engine.spreadsheet()
 
@@ -240,7 +240,7 @@ def _spreadsheet_matches_numpy(tmp_path, name):
     rng = np.random.default_rng(20)
     x = rng.uniform(-1, 1, (160, 128))
     y = rng.integers(0, 4, len(x))
-    dest = tmp_path / "CellML.xlsx"
+    dest = tmp_path / "Miscell.xlsx"
     trained, log = operators.train(x, y, dest, seed=5, epochs=3, rate=0.1, power=0.5)
     assert log["engine"] == name
     reference, losses = operators.rehearse(x, y, seed=5, epochs=3, rate=0.1, power=0.5)
@@ -261,15 +261,15 @@ def test_operator_checkpoint_matches_its_record():
     model = CHECKPOINT / "model.json"
     net, cut = operators.load(model)
     assert pretrain.digest(model) == results["model_sha256"] == results["frozen"]["model_sha256"]
-    assert pretrain.digest(CHECKPOINT / "CellML.xlsx") == results["workbook_sha256"]
+    assert pretrain.digest(CHECKPOINT / "Miscell.xlsx") == results["workbook_sha256"]
     assert cut == results["frozen"]["threshold"] == results["evaluation"]["threshold"]
-    saved, _, _ = operators.read_workbook(CHECKPOINT / "CellML.xlsx")
+    saved, _, _ = operators.read_workbook(CHECKPOINT / "Miscell.xlsx")
     assert np.array_equal(saved.w, net.w) and np.array_equal(saved.v, net.v)
-    with ZipFile(CHECKPOINT / "CellML.xlsx") as z:
+    with ZipFile(CHECKPOINT / "Miscell.xlsx") as z:
         assert b"absPath" not in z.read("xl/workbook.xml")
         assert b"<dc:creator>" not in z.read("docProps/core.xml")
     for name, expected in results["evaluation"]["examples"].items():
         path = ROOT / "examples" / name
-        book = pipeline.read_book(path if path.exists() else ROOT / "cellml/assets" / name)
+        book = pipeline.read_book(path if path.exists() else ROOT / "miscell/assets" / name)
         found = review(book, net, cut)
         assert {f"{s}!{a}": f["proposed_formula"] for (s, a), f in found.items()} == expected

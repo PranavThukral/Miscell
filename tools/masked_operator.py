@@ -12,9 +12,9 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellml import bulk, engine, pretrain
-from cellml.formulas import split_address
-from cellml.generalize import _read
+from miscell import bulk, engine, pretrain
+from miscell.formulas import split_address
+from miscell.generalize import _read
 
 REF = r"\$?[A-Z]{1,3}\$?[1-9]\d{0,6}"
 SIMPLE = re.compile(rf"=\s*\+?\s*{REF}\s*([-+*/])\s*{REF}\s*", re.I)

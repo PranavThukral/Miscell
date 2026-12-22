@@ -1,4 +1,4 @@
-from cellml import corpus, reconcile
+from miscell import corpus, reconcile
 
 
 def table(row_total="=SUM(B{r}:D{r})", col_total="=SUM({c}2:{c}4)", hours=False):

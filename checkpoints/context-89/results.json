@@ -1,7 +1,7 @@
 {
   "checkpoint": "953b8ae",
-  "model": "cellml/assets/context-model.json",
-  "workbook": "checkpoints/context-89/CellML.xlsx",
+  "model": "miscell/assets/context-model.json",
+  "workbook": "checkpoints/context-89/Miscell.xlsx",
   "training_inputs": {
     "books": 14000,
     "layouts": 14000,

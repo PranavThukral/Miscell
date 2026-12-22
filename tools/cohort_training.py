@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from cellml import cohort, engine, operator_study, pretrain
-from cellml.formulas import col_letters
+from miscell import cohort, engine, operator_study, pretrain
+from miscell.formulas import col_letters
 
 FAULTS = ("wrong_input", "operation", "omitted", "hardcode", "shift", "wrong_sign")
 
@@ -151,10 +151,10 @@ def train(out, count, epochs):
     samples = collect(count)
     x, y = dataset(samples)
     net, stats = engine.train(x, y, cohort.FEATURES, out / "raw.xlsx", epochs=epochs)
-    operator_study.sanitize(out / "raw.xlsx", out / "CellML.xlsx")
+    operator_study.sanitize(out / "raw.xlsx", out / "Miscell.xlsx")
     engine.dump(
         out / "training.json",
-        dict(training=stats, families=count, workbook_sha256=pretrain.digest(out / "CellML.xlsx")),
+        dict(training=stats, families=count, workbook_sha256=pretrain.digest(out / "Miscell.xlsx")),
     )
     engine.dump(out / "weights.json", net.export(cohort.FEATURES, 0.5))
     return net

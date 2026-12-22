@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cellml import pretrain
+from miscell import pretrain
 from tools.evaluate_external import _score, check_external, measure, siblings_for, summarize
 
 

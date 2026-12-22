@@ -3,7 +3,7 @@
     python -m tools.study_reconcile --out outputs/reconcile
 
 Each stress case has a clean book, one injected mistake and the same mistake filled
-through its run (cellml.block_faults). Values come from the built-in evaluator on
+through its run (miscell.block_faults). Values come from the built-in evaluator on
 these generated books only. Both seeds were printed after each of three revisions, so
 both are development samples, not a holdout. Neither is the held-out stress seed 27461.
 """
@@ -13,7 +13,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from cellml import block_faults, contrast, corpus, pipeline, reconcile
+from miscell import block_faults, contrast, corpus, pipeline, reconcile
 
 MODEL = Path("checkpoints/clean-101/model.json")
 SEEDS = {"development_1": 50021, "development_2": 50022}

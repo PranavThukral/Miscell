@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
-from cellml import engine, pretrain
-from cellml.generalize import _read
+from miscell import engine, pretrain
+from miscell.generalize import _read
 from tools.compare_scale import verify_workbook
 
 
@@ -74,7 +74,7 @@ def collect(folder, checkpoints):
                 or pretrain.digest(portable) != blocks["model_sha256"][name]
             ):
                 raise ValueError("Packaged weights changed")
-            brief["workbook_sha256"] = pretrain.digest(dest / "CellML.xlsx")
+            brief["workbook_sha256"] = pretrain.digest(dest / "Miscell.xlsx")
             brief["model_sha256"] = pretrain.digest(portable)
             base = (
                 _read(run / "base/training.json")[0]["training"]

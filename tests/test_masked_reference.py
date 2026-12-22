@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cellml import pretrain
+from miscell import pretrain
 from tools import masked_reference as probe
 
 

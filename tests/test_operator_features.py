@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from cellml import operator_features as of
-from cellml.formulas import address
+from miscell import operator_features as of
+from miscell.formulas import address
 
 FLIP = {"+": "-", "-": "*", "*": "/", "/": "+"}
 
@@ -52,7 +52,7 @@ def test_long_instruction_does_not_hide_heading():
 
 
 def test_collection_distinguishes_singletons_pairs_and_reviewable_runs(monkeypatch):
-    from cellml import operator_study
+    from miscell import operator_study
 
     book = sales_book()
     book["Sales", "D8"] = "=B8-C8"

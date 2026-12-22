@@ -5,10 +5,10 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
-from cellml import benchmark, engine, improve
-from cellml.augmented import TABLE, names
-from cellml.benchmark_data import Labeled
-from cellml.features import EXTENDED_NAMES
+from miscell import benchmark, engine, improve
+from miscell.augmented import TABLE, names
+from miscell.benchmark_data import Labeled
+from miscell.features import EXTENDED_NAMES
 
 SCHEMA = ("signal", "context", "noise", "flag")
 
@@ -187,7 +187,7 @@ def test_optimize_reproduces_each_round_in_excel_and_freezes_validation(tmp_path
         assert name.with_suffix(".xlsx").read_bytes() == b"workbook"
         rows = np.load(name.with_suffix(".npz"))
         assert set(np.unique(rows["y"])) == {0.0, 1.0}
-    assert (tmp_path / "CellML.xlsx").read_bytes() == b"workbook"
+    assert (tmp_path / "Miscell.xlsx").read_bytes() == b"workbook"
     search = json.loads((tmp_path / "search.json").read_text())
     assert search["strategies"] == specs and search["rounds"][0]["decision"] == "accept"
 
@@ -299,7 +299,7 @@ def test_command_accepts_a_wider_schema_and_rejects_bad_limits(monkeypatch, tmp_
             improve.main(bad)
 
 
-@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("MISCELL_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_excel_matches_rehearsal_on_the_table_schema(tmp_path):
     wide = names(TABLE)
     rng = np.random.default_rng(6)
@@ -308,7 +308,7 @@ def test_excel_matches_rehearsal_on_the_table_schema(tmp_path):
     start = engine.initial(len(wide), 32, rng)
     expected, _ = improve.rehearse(start, x, y, seed=7, epochs=2, rate=0.05)
     result, _ = engine.train(
-        x, y, wide, tmp_path / "CellML.xlsx", seed=7, epochs=2, rate=0.05, start_from=start
+        x, y, wide, tmp_path / "Miscell.xlsx", seed=7, epochs=2, rate=0.05, start_from=start
     )
     np.testing.assert_allclose(result.w, expected.w, atol=1e-10)
     np.testing.assert_allclose(result.v, expected.v, atol=1e-10)

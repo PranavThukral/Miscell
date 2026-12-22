@@ -1,5 +1,5 @@
-from cellml import block_faults, consolidation
-from cellml.formulas import address, col_letters
+from miscell import block_faults, consolidation
+from miscell.formulas import address, col_letters
 
 REGIONS = ["North", "South", "East"]
 

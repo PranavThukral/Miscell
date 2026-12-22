@@ -5,9 +5,9 @@ from zipfile import ZipFile
 
 import pytest
 
-from cellml import cohort, peer_audit
-from cellml.formulas import col_letters
-from cellml.xlsx import read_book
+from miscell import cohort, peer_audit
+from miscell.formulas import col_letters
+from miscell.xlsx import read_book
 
 ROWS = 20
 WRONG = "E"
@@ -193,19 +193,19 @@ def test_numbers_are_read_from_typed_cells_and_defined_names(tmp_path):
 
 
 def test_cli_peers_command_and_default_audit_unchanged(cohort_dir, tmp_path, monkeypatch, capsys):
-    from cellml import cli
+    from miscell import cli
 
     target, peers = cohort_dir
     out = tmp_path / "cli"
     monkeypatch.setattr(
-        "sys.argv", ["cellml", "peers", str(target), "--peers", str(peers), "--out", str(out)]
+        "sys.argv", ["miscell", "peers", str(target), "--peers", str(peers), "--out", str(out)]
     )
     cli.main()
     printed = capsys.readouterr().out
     assert "5/7 peer files used" in printed and "Data!F8:F27" in printed
     assert "student" not in printed
     assert (out / "target.peers.xlsx").exists() and not (out / "target.review.xlsx").exists()
-    monkeypatch.setattr("sys.argv", ["cellml", "audit", "--help"])
+    monkeypatch.setattr("sys.argv", ["miscell", "audit", "--help"])
     with pytest.raises(SystemExit):
         cli.main()
     assert "--peers" not in capsys.readouterr().out

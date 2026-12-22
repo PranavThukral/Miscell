@@ -2,11 +2,11 @@
   "protocol": "Evaluate frozen source-mapping checks on public layouts with planted reference edits.\n\nThe initial 92-layout exercise uses only the modulo-ten reserve. This comparison uses\nthe other layouts outside clean-101 pretraining, the Zhang splits and external labels.\nReal layouts do not make injected edits real labels. No outcome changes eligibility.\n",
   "sha256": {
     "checkpoints/clean-101/model.json": "989ec9d9e74950287cedcae1cac07e79b140e0a44c735e36404b46b7a05679dd",
-    "cellml/mapping.py": "713fd0f7a7396c5f605c55ba8a7a6b5f6c874353d4f5f06f952b6054cc61bbf4",
-    "cellml/consolidation.py": "03521635294405a50c63f2acd6de3828c76d244aec26778f875c2dea4ff7beeb",
-    "cellml/rollups.py": "4199c72c6bb4242adefdf2a95c3394096707b26988e98ece36857be05b970745",
-    "tools/real_reference_study.py": "362eafd7c3b756e5a9304cbfb48df7551b951ffca3cef1f40b2eec3cf6e881cb",
-    "tools/reference_transfer.py": "c296d92076be6e3d353b2632691d46e4cc03f5eba0b13dce7641986836366488"
+    "miscell/mapping.py": "713fd0f7a7396c5f605c55ba8a7a6b5f6c874353d4f5f06f952b6054cc61bbf4",
+    "miscell/consolidation.py": "03521635294405a50c63f2acd6de3828c76d244aec26778f875c2dea4ff7beeb",
+    "miscell/rollups.py": "4199c72c6bb4242adefdf2a95c3394096707b26988e98ece36857be05b970745",
+    "tools/real_reference_study.py": "d00500fd88ff3f7efa12d4b895e7dafeec7be1ad47bbeaafa176fbb3a8030ae8",
+    "tools/reference_transfer.py": "5a1f50a3c4a289a7e9447e0a809e0867ece93898b7eb6aac98793a407c96025b"
   },
   "selection_digest": "dd72b6d377c44decc61475fbb55b56b0b4e685751d1d7d4ceee7ea150fd4bd7a",
   "screened": 4479,

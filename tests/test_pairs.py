@@ -4,9 +4,9 @@ import random
 
 import pytest
 
-from cellml import pairs
-from cellml.corpus import demo_books
-from cellml.features import EXPAND_LIMIT, EXTENDED_NAMES
+from miscell import pairs
+from miscell.corpus import demo_books
+from miscell.features import EXPAND_LIMIT, EXTENDED_NAMES
 
 FAULTS = set(pairs.WEIGHTS)
 IS_NUMBER = EXTENDED_NAMES.index("is_number")

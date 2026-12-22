@@ -5,7 +5,7 @@ The second network found 75 of 92 deliberately copied operator mistakes. It adde
 Try the demonstration with both models from the repository root.
 
 ```powershell
-python -m cellml serve --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json
+python -m miscell serve --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json
 ```
 
 Open http://127.0.0.1:8765/ and upload [OneError.xlsx](examples/OneError.xlsx), then [RepeatedError.xlsx](examples/RepeatedError.xlsx). The operator section shows zero eligible runs in the first and one run of seven cells in the second. The highlighted copy preserves every formula.
@@ -32,7 +32,7 @@ were copied to the training machine. They hold numeric features only.
 - All 566 masking checks gave identical inputs with the operator hidden.
 - The feature hash in `collect.json` is
   `a1b9db43dbd0cbfe8573ac66f7d359455e37a63941265879771b9058fcd67be7`. That is
-  `cellml/operator_features.py` at `63edf83` with Windows (CRLF) line endings, which is
+  `miscell/operator_features.py` at `63edf83` with Windows (CRLF) line endings, which is
   what the collecting checkout held. The training checkout used those same bytes.
 
 ## Recipe search (validation only)
@@ -48,7 +48,7 @@ other seven scored 0.232 to 0.284.
 ## Training in LibreOffice Calc
 
 The original training machine used headless LibreOffice Calc 24.2 with the shared template,
-`cellml/assets/operator.xlsx`. The template's own formulas did every forward, gradient
+`miscell/assets/operator.xlsx`. The template's own formulas did every forward, gradient
 and update step. NumPy replayed every update and would have stopped on any difference
 above 1e-6.
 
@@ -75,13 +75,13 @@ layout, stress case, labeled book or example was scored before this note was com
   their stored operator, 0.292 layout-averaged. Masked-operator accuracy on all
   validation runs was 0.830. These agree with stored operators, which are weak labels.
 
-The packaged [Calc workbook](checkpoints/operator/CellML.xlsx) omits author and file location metadata and has its own hash in the results. The freeze was committed at `a705621` before scoring the test split.
+The packaged [Calc workbook](checkpoints/operator/Miscell.xlsx) omits author and file location metadata and has its own hash in the results. The freeze was committed at `a705621` before scoring the test split.
 
 ## Desktop Excel reproduction
 
 Using the archived rows, seed, order, learning rate and cutoff, Windows Excel trained all 4,260 parameters again from the initial weights. The 128 inputs feed 32 tanh units and four softmax outputs. Excel performed 17,248 updates in 216.8 seconds. NumPy replayed the same training steps. The largest absolute difference between the Excel and Calc weights was 7.11e-15. At the frozen cutoff, all 4,394 validation and 5,177 test decisions matched. The replay tolerance was 1e-9 and the largest probability difference was 5.22e-15.
 
-Open the [Excel export](checkpoints/operator/excel/CellML.xlsx) to inspect the formulas. The [Excel weights](checkpoints/operator/excel/model.json) and [comparison](checkpoints/operator/excel/replay.json) sit separately from the original Calc checkpoint. The paired audit used the original frozen weights throughout.
+Open the [Excel export](checkpoints/operator/excel/Miscell.xlsx) to inspect the formulas. The [Excel weights](checkpoints/operator/excel/model.json) and [comparison](checkpoints/operator/excel/replay.json) sit separately from the original Calc checkpoint. The paired audit used the original frozen weights throughout.
 
 ## Results on test layouts (weak labels)
 
@@ -144,7 +144,7 @@ The [paired evaluation](tools/evaluate_operator_pair.py) verified the model, wor
 | Enron Errors, 29 workbooks | 724 | 29 | 7 | 0 |
 | Info1, 80 student submissions | 4,992 | 5 | 0 | 0 |
 
-Zhang had 341 unmatched flags on annotated sheets, giving 71.2% precision and 81.9% recall. This benchmark has informed earlier development. The two independent sources have partial labels. CellML found at least one affected cell in 15 of 35 Enron incidents and 2 of 127 Info1 blocks. Their precision is unknown. Repeated errors can produce hundreds of labels within one incident.
+Zhang had 341 unmatched flags on annotated sheets, giving 71.2% precision and 81.9% recall. This benchmark has informed earlier development. The two independent sources have partial labels. Miscell found at least one affected cell in 15 of 35 Enron incidents and 2 of 127 Info1 blocks. Their precision is unknown. Repeated errors can produce hundreds of labels within one incident.
 
 The second network checked 240, 117 and 38 uniform runs respectively. Just seven labeled cells appeared in those runs. All seven disagreed with the predicted operation below the cutoff. A lower cutoff could draw attention to those cells. Each documented correction changed references while retaining the original operator.
 
@@ -166,14 +166,14 @@ Offline checks need the repository and test dependencies.
 
 ```powershell
 python -m pytest -q tests/test_operator_replay.py tests/test_repair_scope.py tests/test_masked_reference.py tests/test_evaluate_operator_pair.py tests/test_web.py
-python -m cellml audit examples/RepeatedError.xlsx --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json --out outputs/operator/example
+python -m miscell audit examples/RepeatedError.xlsx --model checkpoints/clean-101/model.json --operator-model checkpoints/operator/model.json --out outputs/operator/example
 ```
 
 The following commands need the [local corpus caches](RESEARCH.md#reproduction). Use fresh destinations. The Excel replay needs the exact original collected rows. It verifies the archived source hash with either Windows or Unix line endings. Fresh experiments should collect, select and train with the same source file bytes.
 
 ```powershell
 $env:OPENBLAS_NUM_THREADS = "1"
-$env:CELLML_SPREADSHEET = "excel"
+$env:MISCELL_SPREADSHEET = "excel"
 python -m tools.replay_operator_excel --source outputs/operator/v2 --out outputs/operator/excel-check
 python -m tools.evaluate_operator_pair --out outputs/operator/pair-check.json
 python -m tools.repair_scope --out outputs/operator/edits-check.json
@@ -184,11 +184,11 @@ For a fresh run use the following sequence. Excel is the default. The optional C
 
 ```powershell
 $run = "outputs/operator/new"
-python -m cellml.operator_study collect --out $run --workers 8
-python -m cellml.operator_study select --out $run --workers 4
-$env:CELLML_SPREADSHEET = "calc"
-python -m cellml.operator_study train --out $run
+python -m miscell.operator_study collect --out $run --workers 8
+python -m miscell.operator_study select --out $run --workers 4
+$env:MISCELL_SPREADSHEET = "calc"
+python -m miscell.operator_study train --out $run
 # Record the frozen model hash and cutoff before evaluation.
-python -m cellml.operator_study evaluate --out $run --workers 4
-python -m cellml.operator_study package --out $run --dest outputs/operator/new-package
+python -m miscell.operator_study evaluate --out $run --workers 4
+python -m miscell.operator_study package --out $run --dest outputs/operator/new-package
 ```

@@ -16,7 +16,7 @@ from pathlib import Path
 from openpyxl.formula import Tokenizer
 from openpyxl.formula.tokenizer import Token
 
-from cellml import bulk, challenge, corpus, formulas, pretrain
+from miscell import bulk, challenge, corpus, formulas, pretrain
 from tools.study_consolidation import aggregate, flags, hashes, paired
 
 CACHE = Path("outputs/scale/cache")

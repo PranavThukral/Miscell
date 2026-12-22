@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 from openpyxl import load_workbook
 
-from cellml import benchmark, engine
-from cellml.benchmark_data import Labeled, _obtain, addresses, read_labeled
-from cellml.features import EXTENDED_NAMES, FEATURE_NAMES, extract
-from cellml.pipeline import audit, groups
+from miscell import benchmark, engine
+from miscell.benchmark_data import Labeled, _obtain, addresses, read_labeled
+from miscell.features import EXTENDED_NAMES, FEATURE_NAMES, extract
+from miscell.pipeline import audit, groups
 
 
 def test_extended_context_and_backwards_compatibility():

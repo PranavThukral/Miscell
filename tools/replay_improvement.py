@@ -1,4 +1,4 @@
-"""Rebuild accepted cellml.improve rounds from source data without tuning or scoring test books."""
+"""Rebuild accepted miscell.improve rounds from source data without tuning or scoring test books."""
 
 import argparse
 import hashlib
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from cellml import augmented, benchmark, improve, pipeline, scale
-from cellml.benchmark_data import read_labeled
+from miscell import augmented, benchmark, improve, pipeline, scale
+from miscell.benchmark_data import read_labeled
 from tools.compare_scale import verify_workbook
 
 

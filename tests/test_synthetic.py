@@ -1,7 +1,7 @@
 import pytest
 
-from cellml import synthetic
-from cellml.corpus import evaluate
+from miscell import synthetic
+from miscell.corpus import evaluate
 
 
 @pytest.fixture(scope="module")

@@ -48,9 +48,9 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from urllib.request import Request, urlopen
 
-from cellml.benchmark_data import PARSER, PARSER_SHA, _obtain
-from cellml.corpus import _addr_pos, _is_formula, _template, fingerprint
-from cellml.engine import ASSETS
+from miscell.benchmark_data import PARSER, PARSER_SHA, _obtain
+from miscell.corpus import _addr_pos, _is_formula, _template, fingerprint
+from miscell.engine import ASSETS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "outputs" / "external"
@@ -138,7 +138,7 @@ class Incident:
 
 @dataclass
 class External:
-    """Duck-types cellml.benchmark_data.Labeled (name, book, sheets, errors, serious)."""
+    """Duck-types miscell.benchmark_data.Labeled (name, book, sheets, errors, serious)."""
 
     name: str
     corpus: str
@@ -167,7 +167,7 @@ def fetch(out: Path = OUT, corpora=CORPORA, opener=urlopen) -> list[dict]:
             if not (path.exists() and _verify(path, d)):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 part = path.with_name(path.name + ".part")
-                req = Request(d.url, headers={"User-Agent": "CellML/0.2 external-labels"})
+                req = Request(d.url, headers={"User-Agent": "Miscell/0.2 external-labels"})
                 with opener(req, timeout=120) as response, open(part, "wb") as f:
                     f.write(response.read(d.size + 1))
                 if not _verify(part, d):
@@ -966,8 +966,8 @@ def leakage(
 
 def _deep(report, all_rows, pairs, pool_rows, cache, research, workers) -> None:
     """Verbatim (A1, formula) overlap with every pool book and every benchmark book."""
-    from cellml.benchmark_data import TRUTH
-    from cellml.benchmark_data import decode as decode_benchmark
+    from miscell.benchmark_data import TRUTH
+    from miscell.benchmark_data import decode as decode_benchmark
 
     nearest = deep_scan(pairs, pool_rows, cache, workers)
     zhang = {k: formula_cells(c) for k, (_, c) in decode_benchmark(research).items() if k != TRUTH}

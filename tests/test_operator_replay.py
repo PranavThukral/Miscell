@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from cellml import operator_study as study
-from cellml import operators, pretrain
+from miscell import operator_study as study
+from miscell import operators, pretrain
 from tools import replay_operator_excel as replay
 from tools.evaluate_operator_pair import frozen_operator
 
@@ -43,13 +43,13 @@ def test_desktop_replay_matches_frozen_network_and_record():
     original = json.loads((PACKAGE / "results.json").read_bytes())
     assert record["reference_sha256"] == pretrain.digest(PACKAGE / "model.json")
     assert record["excel_model_sha256"] == pretrain.digest(folder / "model.json")
-    assert record["excel_workbook_sha256"] == pretrain.digest(folder / "CellML.xlsx")
+    assert record["excel_workbook_sha256"] == pretrain.digest(folder / "Miscell.xlsx")
     assert record["training"]["engine"] == "Excel"
     assert record["training"]["updates"] == original["training"]["updates"]
     assert record["data_sha256"] == original["frozen"]["data_sha256"]
     previous, cut = operators.load(PACKAGE / "model.json")
     current, cutoff = operators.load(folder / "model.json")
-    saved, _, _ = operators.read_workbook(folder / "CellML.xlsx")
+    saved, _, _ = operators.read_workbook(folder / "Miscell.xlsx")
     assert cut == cutoff == record["threshold"]
     for field in ("w", "v"):
         a, b = getattr(previous, field), getattr(current, field)

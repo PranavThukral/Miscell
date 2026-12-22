@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from cellml import engine, features, formulas
+from miscell import engine, features, formulas
 from tools.external_labels import read_external
 
 

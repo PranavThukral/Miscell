@@ -4,7 +4,7 @@ import os
 import numpy as np
 import pytest
 
-from cellml import (
+from miscell import (
     benchmark,
     contrast,
     engine,
@@ -111,14 +111,14 @@ def test_paired_perturbation_preserves_neutral_views_and_rng_state():
     assert a.random() == b.random()
 
 
-@pytest.mark.skipif(os.environ.get("CELLML_TEST_EXCEL") != "1", reason="desktop Excel")
+@pytest.mark.skipif(os.environ.get("MISCELL_TEST_EXCEL") != "1", reason="desktop Excel")
 def test_desktop_excel_shared_encoder_roundtrip(tmp_path):
     rng = np.random.default_rng(20)
     x = rng.uniform(-1, 1, (96, 303))
     y = rng.integers(0, 2, len(x))
     m = contrast.Contrast.from_parent(engine.initial(101, 32, rng))
     m.v[33:] = rng.normal(0, 0.1, 64)
-    dest = tmp_path / "CellML.xlsx"
+    dest = tmp_path / "Miscell.xlsx"
     trained, log = engine.train(x, y, contrast.FEATURES, dest, start_from=m, epochs=3, rate=0.021)
     assert log["parameters"] == 3361
     assert max(log["max_abs_difference"].values()) < 1e-10

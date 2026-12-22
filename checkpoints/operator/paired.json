@@ -9,7 +9,7 @@
     "path": "checkpoints/operator/model.json",
     "model_sha256": "47bf0933fc4a007e8efffc6a28a481290ea33f4a429db28578fafa1f80e5fcf0",
     "threshold": 0.93,
-    "frozen_sha256": "d3019e09b5506efff894e1ffadf1583152decdc698e2d91523abcb324a312f82",
+    "frozen_sha256": "bb2bc814a8d0ce4534be064da48ea5f1c211e565b439262d21ee6c3c3e36b016",
     "frozen_record": "results.json"
   },
   "locked_split_sha256": "533d929aaddbc5e99d0c5b64190e7c9868b93de056ce3e4bab45e9849a25d203",
