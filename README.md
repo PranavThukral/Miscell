@@ -1,40 +1,84 @@
 # Miscell
 
-Miscell checks one Excel workbook for suspicious formulas and typed values. You get a ranked list of cells to review, the evidence for each flag and a highlighted copy. The original stays untouched. Excel calculated the training updates. Python reads your workbook and scores it locally using the saved weights.
+![All 3,264 connections in the network, green for positive and red for negative](docs/cover.jpg)
 
-## Start with one wrong sign
+Miscell is a small neural network trained inside Excel to catch small calculation mistakes in other spreadsheets. Excel formulas actually run the network, then work out the error and calculate every one of its 3,297 parameter updates.
 
-Open the [interactive lesson](miscell/web_assets/learn.html) in a browser. It works offline without an install. Try changing one formula, training a tiny neuron and moving a cutoff. Then follow an actual weight update in Excel. The lesson ends with a short reading list.
+Python then uses the saved weights to score the cells in your workbook, and you get a ranked list of the suspicious ones.
 
-To run the reviewer from this repository, use Python 3.11 or newer.
+The [project page](https://www.pranavthukral.com/projects/miscell) has a video and walks through the architecture.
 
-```powershell
+## Try it
+
+You'll need Python 3.11 or newer.
+
+```
+git clone https://github.com/PranavThukral/Miscell.git
+cd Miscell
 python -m pip install -e .
 python -m miscell serve
 ```
 
-Open [the local reviewer](http://127.0.0.1:8765/). Choose **One wrong sign**. H4 adds zero instead of subtracting it. Miscell finds H4 and also flags a legitimate total, G8. Choose **A whole column**. H4 now looks like its neighbors and slips through. Switch to **Cell patterns + operator prediction** and inspect H2 through H8. Open the highlighted copy and check that the formulas still add.
+The last command starts the app on your own computer. While it's running, open [http://127.0.0.1:8765](http://127.0.0.1:8765/) and upload your own `.xlsx` file, up to 20 MB.
 
-Use trusted `.xlsx` files up to 20 MiB. The web app removes temporary files after each request. It reads formulas without executing them. A high score is a reason to investigate. A blank report cannot certify correctness.
+Miscell reads formulas without running them. A high score means a cell is worth checking, not that it's definitely wrong.
 
-## Three questions, three trained networks
+## How it works
 
-- [Cell patterns](checkpoints/clean-101/Miscell.xlsx) asks whether one cell looks unusual. This is the default. It learns how to combine 101 clues about formulas, numbers and layout.
-- [Graph comparison](checkpoints/contrast/Miscell.xlsx) asks whether the cell fits its neighbors and the cells connected by formulas. It shows how sharing weights can add context, and why context alone may fail.
-- [Operator prediction](checkpoints/operator/excel/Miscell.xlsx) hides the sign and asks which operation fits a copied calculation. It runs alongside Cell patterns. Its suggestions are listed separately.
+Miscell has two parts. Python reads each cell and describes it with 101 numbers, like whether it matches its neighbors, whether a total stops early, or whether someone typed a number where a formula should be. A neural network then turns those numbers into a score from 0 to 1. Anything above 0.483 gets flagged.
 
-On 14 familiar labeled workbooks the default found 842 of 1,028 errors and raised 341 other flags. That is 71.2% precision and 81.9% recall. One file supplied 537 hits. On independent Enron workbooks it found only 29 of 724 listed cells. The operator model added no flags on the three real labeled datasets. The [cell and graph study](RESEARCH.md) and [operator study](OPERATOR.md) explain the limits. The project has not demonstrated 90% real-world accuracy.
+The network has 101 inputs, 32 neurons and one output:
 
-## Run from the terminal
-
-```powershell
-python -m miscell audit examples/OneError.xlsx --out outputs/one
-python -m miscell audit examples/RepeatedError.xlsx --profile graph --out outputs/graph
-python -m miscell audit examples/RepeatedError.xlsx --profile operator --out outputs/operator-review
+```text
+h = tanh(Wx + b)
+p = sigmoid(v·h + c)
 ```
 
-Each audit writes a JSON report and a highlighted workbook. Choose fresh output paths for reruns. Both commands ignore old training outputs unless you explicitly pass a custom `--model` or `--operator-model`. Custom models pin the web reviewer to that selection.
+It learned inside a workbook, where each step of training is its own sheet. `Forward` runs the neurons, `Gradients` works out the error, and `Next` calculates the new weights. A script copies those back in and loads the next batch. One neuron is one formula:
 
-## Package and research
+```text
+=TANH(SUMPRODUCT(Batch!C5:CZ5,Weights!B5:CY5))
+```
 
-Run `python -m tools.package_showcase` to build `dist/Miscell.zip`. Extract the folder and open **Start here.html**. The package includes just the local reviewer, the lesson, three sample files and the three trained networks with their Excel workbooks. The first installation of Python dependencies requires internet access. The [research archive](REPRODUCE.md) keeps the other checkpoints, data sources, experiments and reproduction commands. For tests, install `python -m pip install -e ".[test]"` and run `python -m pytest -q`.
+It practiced with 10,544 spreadsheets that had injected mistakes, and then 41 with real ones.
+
+There are two more networks to compare it with, and you can open all three in Excel:
+
+| Network | What it asks |
+|---|---|
+| [Cell patterns](checkpoints/clean-101/Miscell.xlsx) (default) | Does this cell look unusual? |
+| [Connected cells](checkpoints/contrast/Miscell.xlsx) | Does it fit its neighbors and the cells its formula connects to? |
+| [Signs](checkpoints/operator/excel/Miscell.xlsx) | With the sign hidden, which one belongs here? |
+
+## Results
+
+I tested Miscell on real spreadsheets where people had already found the mistakes.
+
+| Test set | Mistakes found | Cells it flagged |
+|---|---:|---:|
+| 14 spreadsheets checked by [researchers](https://github.com/YakZhang/Spreadsheet-Error-Dataset) | 842 of 1,028 (82%) | 1,183 |
+| 29 spreadsheets from [Enron](https://doi.org/10.1109/VLHCC.2016.7739679) | 29 of 724 (4%) | 839 |
+
+Most of the mistakes in the first set were numbers typed where a formula should be, and Miscell is good at those.
+
+The Enron mistakes were found by its own employees. Most of the wrong formulas had been copied across whole blocks of cells, so they matched their neighbors and looked normal. A third set, from engineering students, had the same problem: Miscell found 5 of 4,992.
+
+[RESEARCH.md](RESEARCH.md) has the full numbers.
+
+## Command line
+
+```
+python -m miscell audit examples/OneError.xlsx --out outputs/one
+```
+
+This writes a JSON report and a highlighted copy of the workbook. Add `--profile graph` for Connected cells or `--profile operator` for Signs, and use a new output folder each time.
+
+## More
+
+- [REPRODUCE.md](REPRODUCE.md) has the data sources and training commands.
+- To run the tests: `python -m pip install -e ".[test]"`, then `python -m pytest -q`.
+- To build the ZIP: `python -m tools.package_showcase`.
+
+## License
+
+[MIT](LICENSE). The fonts have [their own license](miscell/web_assets/fonts/OFL.txt).

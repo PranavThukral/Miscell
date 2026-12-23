@@ -61,10 +61,10 @@
 <h3><a href="../../checkpoints/clean-101/Miscell.xlsx">Cell patterns</a> · Does this cell look unusual?</h3>
 <p>The main model sends 101 features to 32 neurons working side by side. Each neuron learns its own combination, then applies a curve called tanh. This hidden layer lets the network respond differently to combinations of clues. One last neuron turns their 32 outputs into a single suspicion score.</p>
 <p>Count the parameters yourself. Each hidden neuron gets 101 weights and one bias. The output gets 32 weights and one bias. That gives 32 × 102 + 33 = <strong>3,297</strong>. For the isolated H4, the raw output is 6.046. The sigmoid gives 0.9976. Copy the sign down and the raw output falls to −4.038, giving 0.0173.</p>
-<h3><a href="../../checkpoints/contrast/Miscell.xlsx">Graph comparison</a> · Does it fit the cells it connects to?</h3>
+<h3><a href="../../checkpoints/contrast/Miscell.xlsx">Connected cells</a> · Does it fit the cells it connects to?</h3>
 <p>Think of cells as dots and formula references as lines. That is a graph. This model takes three sets of 101 features, one for this cell, one averaged over nearby cells and one averaged over cells connected through formulas. It reuses the same 32 neurons for all three. It then scores the cell and its squared differences from each group. Sharing weights keeps the total at <strong>3,361</strong>.</p>
 <p>On our familiar test it raised fewer unmatched flags but also missed 88 more labeled mistakes. The copied H4 still looks ordinary. Extra context helps only when it contains useful evidence.</p>
-<h3><a href="../../checkpoints/operator/excel/Miscell.xlsx">Operator prediction</a> · What sign should go here?</h3>
+<h3><a href="../../checkpoints/operator/excel/Miscell.xlsx">Signs</a> · What sign should go here?</h3>
 <p>Hide the operator and predict it from 128 clues including headings, operand locations and surrounding formulas. The original sign supplies a training label for free. This is called self-supervised learning. The original workbook can contain errors, so the labels can too.</p>
 <p>Here 32 neurons feed four outputs for +, −, × and ÷. A calculation called softmax makes their scores sum to one. That's 32 × 129 + 4 × 33 = <strong>4,260</strong> parameters. Miscell averages the four scores across at least three matching copies using the same operator. A different operator must reach 0.93 to trigger review.</p>
 <p>In the copied example the word “Change” is one available clue. The group score for subtraction is 0.9995. All seven H cells get flagged. On the isolated example the signs disagree, so this check sits out. You can enable it alongside Cell patterns.</p>
@@ -104,7 +104,7 @@ python -m miscell</pre>
 </div>
 <p id="repo" hidden>From the project root run <code>python -m pip install .</code>, then <code>python -m miscell serve</code>. Open <a href="http://127.0.0.1:8765/">the local reviewer</a>.</p>
 <p id="running" hidden><a href="/">Open the local reviewer</a> in this browser.</p>
-<p>Try “One wrong sign”, then “A whole column”. Switch models on the same file. Download the highlighted copy and verify H4 still adds. The reviewer runs locally on trusted .xlsx files up to 20 MiB. It reads stored cells and formulas without running Excel. It can miss errors, and it leaves repairs to you.</p>
+<p>Try “One wrong sign”, then “A wrong column”. Switch models on the same file. Download the highlighted copy and verify H4 still adds. The reviewer runs locally on trusted .xlsx files up to 20 MiB. It reads stored cells and formulas without running Excel. It can miss errors, and it leaves repairs to you.</p>
 
 <h2 id="reading">Further reading</h2>
 <ul>

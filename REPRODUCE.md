@@ -10,6 +10,8 @@ The project was first called Cellf, then CellML for part of 22 December 2026. Th
 
 A few random seeds still start with `cellf:`. They decide which layouts go to training, validation and test, and which mistakes get planted. Changing them would change the experiments.
 
+Planning notes, a development diary, video scripts and the original workbook builders were left out of the public history. Commits keep their original dates, but their hashes differ from the private development repository.
+
 ## Other experiments
 
 ### Experimental comparison with other workbooks
@@ -144,7 +146,7 @@ python -m tools.select_checkpoint outputs/scale/improve89 outputs/scale/patterns
 python -m miscell.challenge --cache outputs/scale/cache --run outputs/scale/selection --baseline outputs/scale/context-final/model.json --exclude outputs/scale/context-final/challenge.json --count 500 --workers 6
 ```
 
-The selector checks the frozen validation scores and workbook weights before applying the [decision rule](tools/select_checkpoint.py). It scores only the winner on the labeled test set. The pattern experiment uses static arithmetic on a limited set of formulas and does not open imported workbooks in Excel.
+The selector checks the frozen validation scores and workbook weights before applying the [decision rule](tools/select_checkpoint.py). A candidate needs at least 90% validation precision, higher recall and F0.5 than the 89-input checkpoint and no fewer hits in any error category. The gain must survive leaving out the largest labeled workbook. The best F0.5 among those wins, and only the winner is scored on the labeled test set. The pattern experiment uses static arithmetic on a limited set of formulas and does not open imported workbooks in Excel.
 
 The replay command uses the original training cache, fixed development split and parent checkpoint. It rebuilds each accepted round's rows, replays the updates in NumPy and checks the saved weights and validation counts. It does not rerun the entire search. The last command excludes the earlier 500 challenge layouts. It requires the earlier challenge report and a selected model.
 
@@ -189,4 +191,8 @@ $env:MISCELL_TEST_EXCEL = "1"
 python -m pytest -q
 ```
 
-The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, train into `outputs/real`, set `$env:MISCELL_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free templates and the exercise are bundled under `miscell/assets`.
+The second command sequence includes a real desktop Excel run. To include the local Chrome upload and download test, install `python -m pip install -e ".[browser]"`, set `$env:MISCELL_TEST_BROWSER = "1"` and run pytest with Chrome installed. The macro-free templates and the exercise are bundled under `miscell/assets`. [tools/templates.py](tools/templates.py) builds them, and a test checks that it reproduces every saved copy.
+
+```powershell
+python -m tools.templates outputs/templates
+```

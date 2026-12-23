@@ -26,6 +26,7 @@ def build(destination: Path):
     files = [ROOT / "miscell" / f"{mod}.py" for mod in MODULES]
     files.extend(ROOT / "miscell/web_assets" / name for name in ASSETS)
     files.extend(SAMPLES.values())
+    files.append(ROOT / "LICENSE")
     for model in {p for pair in PROFILES.values() for p in pair if p}:
         files.extend((model, model.with_name("Miscell.xlsx")))
 
