@@ -257,7 +257,7 @@ def test_sample_matches_cli_demo_output():
 @pytest.mark.parametrize(
     "model,expected",
     [
-        (Path("outputs/real/model.json"), {"E14", "G11", "D9"}),
+        (Path("checkpoints/clean-101/model.json"), {"E14", "G11", "D9"}),
         (engine.ASSETS / "context-model.json", {"G11", "D9"}),
         (Path("checkpoints/patterns-101/model.json"), {"G11", "D9"}),
     ],
