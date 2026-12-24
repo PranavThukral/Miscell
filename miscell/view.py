@@ -12,6 +12,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.utils.cell import coordinate_to_tuple
 
 ROWS, COLUMNS, NEAR = 120, 40, 8  # rows from the top, columns, rows kept around each flag
+FLAGS = 200  # flags on one sheet that get rows of their own
 THEME = ["lt1", "dk1", "lt2", "dk2", *(f"accent{i}" for i in range(1, 7)), "hlink", "folHlink"]
 
 
@@ -116,7 +117,10 @@ def _style(cell, theme):
 
 
 def preview(path, flagged):
-    """Sheets as sparse rows. Long sheets keep the top and the rows around each flag."""
+    """Sheets as sparse rows. Long sheets keep the top and the rows around each flag.
+
+    List the flags most suspicious first: past FLAGS on one sheet, the rest get no extra rows.
+    """
     formulas = load_workbook(path, keep_links=False)
     values = load_workbook(path, data_only=True, keep_links=False)
     theme, styles, index, sheets = _theme(formulas), [], {}, []
@@ -125,7 +129,7 @@ def preview(path, flagged):
         last_row = max([ws.max_row, *(r for r, _ in marks)])
         last_col = min(COLUMNS, max([ws.max_column, *(c for _, c in marks)]) + 2)
         keep = set(range(1, min(last_row + 3, ROWS) + 1))
-        for r, _ in marks[:60]:
+        for r, _ in marks[:FLAGS]:
             keep.update(range(max(1, r - NEAR), min(last_row, r + NEAR) + 1))
         cached = values[ws.title]
         rows = []

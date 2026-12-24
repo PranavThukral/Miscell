@@ -6,7 +6,7 @@ import pytest
 from openpyxl import Workbook
 
 from miscell.showcase import MAIN, SAMPLES
-from miscell.view import ROWS, number, preview
+from miscell.view import FLAGS, ROWS, number, preview
 from miscell.web import run_audit
 
 DOLLARS = r'"$"#,##0;[Red]\-"$"#,##0;"$"0'
@@ -48,6 +48,19 @@ def test_formula_without_a_saved_result_and_a_distant_flag(tmp_path):
     assert rows[1][1][1:3] == ["=A1*3", "=A1*3"]
     assert rows[900][0][1] == "<b>far</b>"
     assert 899 in rows and 500 not in rows and len(rows) < ROWS + 20
+
+
+def test_the_most_suspicious_flags_get_their_rows_when_there_are_too_many(tmp_path):
+    book = Workbook()
+    sheet = book.active
+    rows = [200 + 20 * i for i in range(FLAGS + 50)]
+    for row in rows:
+        sheet.cell(row, 1, row)
+    book.save(tmp_path / "many.xlsx")
+    # The lowest rows are the most suspicious, so sheet order and score order disagree.
+    flagged = [(sheet.title, f"A{row}") for row in reversed(rows)]
+    kept = {row for row, _ in preview(tmp_path / "many.xlsx", flagged)["sheets"][0]["rows"]}
+    assert set(rows[-FLAGS:]) <= kept and not kept & set(rows[:50])
 
 
 def test_budget_sample_reports_the_five_planted_mistakes():

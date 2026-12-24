@@ -75,7 +75,8 @@ def run_audit(data, model, operator_model=None):
         try:
             result = audit(source, model, out, operator_model)
             notes = result["findings"] + result.get("operator", {}).get("findings", [])
-            view = preview(source, {(f["sheet"], f["address"]) for f in notes})
+            notes = sorted(notes, key=lambda f: f["score"], reverse=True)
+            view = preview(source, dict.fromkeys((f["sheet"], f["address"]) for f in notes))
         except (
             OSError,
             ValueError,

@@ -10,7 +10,9 @@ The [project page](https://www.pranavthukral.com/projects/miscell) has a video a
 
 ## Try it
 
-You'll need Python 3.11 or newer.
+You can check a spreadsheet in your browser on the [project page](https://www.pranavthukral.com/projects/miscell), without installing anything. It runs this same Python there, so the file never leaves your computer.
+
+To run it yourself, you'll need Python 3.11 or newer.
 
 ```
 git clone https://github.com/PranavThukral/Miscell.git
@@ -78,6 +80,7 @@ This writes a JSON report and a highlighted copy of the workbook. Add `--profile
 - [REPRODUCE.md](REPRODUCE.md) has the data sources and training commands.
 - To run the tests: `python -m pip install -e ".[test]"`, then `python -m pytest -q`.
 - To build the ZIP: `python -m tools.package_showcase`.
+- To build the version the project page runs: `python -m tools.package_browser checker.zip`.
 
 ## License
 
